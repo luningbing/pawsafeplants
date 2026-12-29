@@ -139,6 +139,12 @@
       border-color: #b8c6d8;
     }
 
+    .button:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+      transform: none;
+    }
+
     .button.primary {
       background: var(--ink);
       color: #fff;
@@ -1817,6 +1823,11 @@
     const downloadQaReportButton = document.getElementById("downloadQaReport");
     const downloadCsvButton = document.getElementById("downloadCsv");
     const downloadChecklistButton = document.getElementById("downloadChecklist");
+    const outputButtons = [
+      copyUrlButton, copySetupBriefButton, copyReadinessPlanButton,
+      downloadQaReportButton, downloadCsvButton, downloadChecklistButton
+    ];
+    const pendingActions = new Set();
     const loadSampleHeroButton = document.getElementById("loadSampleHero");
     const loadSampleBuilderButton = document.getElementById("loadSampleBuilder");
     const readinessTitle = document.getElementById("readinessTitle");
@@ -1834,6 +1845,34 @@
 
     const getValue = id => document.getElementById(id).value.trim();
     const isAdvancedMode = () => getValue("setupMode") === "advanced";
+
+    function updateOutputAvailability() {
+      outputButtons.forEach(button => {
+        button.disabled = !latestFinalUrl || pendingActions.has(button);
+      });
+    }
+
+    async function runBuilderAction(button, action) {
+      if (pendingActions.has(button)) return;
+      if (!latestFinalUrl) {
+        showToast("Enter a valid URL first");
+        return;
+      }
+      pendingActions.add(button);
+      updateOutputAvailability();
+      try {
+        if (await action()) {
+          document.dispatchEvent(new CustomEvent("builder:action-success", {
+            detail: { action: button.id }
+          }));
+        }
+      } catch (error) {
+        showToast("Action failed. Please try again.");
+      } finally {
+        pendingActions.delete(button);
+        updateOutputAvailability();
+      }
+    }
 
     function escapeHtml(value) {
       return String(value)
@@ -1899,9 +1938,15 @@
       link.href = url;
       link.download = filename;
       document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      try {
+        link.click();
+      } finally {
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+      }
+      // The browser accepted the request; saving to disk cannot be observed here.
+      showToast("Download started");
+      return true;
     }
 
     function downloadName(suffix, extension) {
@@ -2274,13 +2319,18 @@
           textarea.style.position = "fixed";
           textarea.style.opacity = "0";
           document.body.appendChild(textarea);
-          textarea.select();
-          document.execCommand("copy");
-          document.body.removeChild(textarea);
+          try {
+            textarea.select();
+            if (!document.execCommand("copy")) throw new Error("Copy was not accepted");
+          } finally {
+            document.body.removeChild(textarea);
+          }
         }
         showToast(label);
+        return true;
       } catch (error) {
         showToast("Copy failed");
+        return false;
       }
     }
 
@@ -2330,6 +2380,7 @@
         paramTable.innerHTML = "";
         latestRows = [];
         latestFinalUrl = "";
+        updateOutputAvailability();
         renderList(macroNotes, ["No URL generated yet."]);
         renderReadiness({
           score: 0,
@@ -2379,6 +2430,7 @@
       finalUrlEl.textContent = finalUrl;
       latestRows = rows;
       latestFinalUrl = finalUrl;
+      updateOutputAvailability();
 
       paramTable.innerHTML = rows.map(([name, value, purpose]) => `
         <tr>
@@ -2413,52 +2465,23 @@
     loadSampleHeroButton.addEventListener("click", loadSampleAdUrl);
     loadSampleBuilderButton.addEventListener("click", loadSampleAdUrl);
 
-    copyUrlButton.addEventListener("click", () => {
-      copyText(finalUrlEl.textContent, "URL copied");
-    });
+    copyUrlButton.addEventListener("click", () => runBuilderAction(copyUrlButton,
+      () => copyText(latestFinalUrl, "URL copied")));
 
-    copySetupBriefButton.addEventListener("click", () => {
-      if (!latestFinalUrl) {
-        showToast("Enter a valid URL first");
-        return;
-      }
-      copyText(buildSetupBriefText(), "Setup brief copied");
-    });
+    copySetupBriefButton.addEventListener("click", () => runBuilderAction(copySetupBriefButton,
+      () => copyText(buildSetupBriefText(), "Setup brief copied")));
 
-    copyReadinessPlanButton.addEventListener("click", () => {
-      if (!latestFinalUrl) {
-        showToast("Enter a valid URL first");
-        return;
-      }
-      copyText(buildReadinessPlanText(), "Readiness plan copied");
-    });
+    copyReadinessPlanButton.addEventListener("click", () => runBuilderAction(copyReadinessPlanButton,
+      () => copyText(buildReadinessPlanText(), "Readiness plan copied")));
 
-    downloadQaReportButton.addEventListener("click", () => {
-      if (!latestFinalUrl) {
-        showToast("Enter a valid URL first");
-        return;
-      }
-      downloadText(downloadName("tracking_qa_report", "html"), buildQaReportHtml(), "text/html;charset=utf-8");
-      showToast("QA report downloaded");
-    });
+    downloadQaReportButton.addEventListener("click", () => runBuilderAction(downloadQaReportButton,
+      () => downloadText(downloadName("tracking_qa_report", "html"), buildQaReportHtml(), "text/html;charset=utf-8")));
 
-    downloadCsvButton.addEventListener("click", () => {
-      if (!latestFinalUrl) {
-        showToast("Enter a valid URL first");
-        return;
-      }
-      downloadText(downloadName("parameters", "csv"), buildCsv(), "text/csv;charset=utf-8");
-      showToast("CSV downloaded");
-    });
+    downloadCsvButton.addEventListener("click", () => runBuilderAction(downloadCsvButton,
+      () => downloadText(downloadName("parameters", "csv"), buildCsv(), "text/csv;charset=utf-8")));
 
-    downloadChecklistButton.addEventListener("click", () => {
-      if (!latestFinalUrl) {
-        showToast("Enter a valid URL first");
-        return;
-      }
-      downloadText(downloadName("ga4_checklist", "txt"), buildChecklistText(), "text/plain;charset=utf-8");
-      showToast("Checklist downloaded");
-    });
+    downloadChecklistButton.addEventListener("click", () => runBuilderAction(downloadChecklistButton,
+      () => downloadText(downloadName("ga4_checklist", "txt"), buildChecklistText(), "text/plain;charset=utf-8")));
 
     updateBuilder();
   </script>

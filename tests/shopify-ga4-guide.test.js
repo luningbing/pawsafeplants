@@ -78,3 +78,17 @@ test("the guide cites primary references and contains no replacement characters"
   }
   assert.ok(!html.includes("\uFFFD"), "invalid UTF-8 replacement character");
 });
+
+test("next steps distinguish the free tool from the scoped manual service", () => {
+  const hero = html.match(/<section class="hero">([\s\S]*?)<\/section>/)[1];
+  assert.ok(hero.includes('href="../#builder">Build a free campaign link</a>'));
+  const cta = html.match(/<section class="cta"[\s\S]*?<\/section>/)[0];
+  assert.ok(cta.includes('class="button primary" href="../#builder"'));
+  assert.ok(cta.includes('class="button" href="../manual-url-setup-service/"'));
+  assert.ok(cta.includes("USD 99"));
+  assert.ok(cta.includes("one store, one landing-page flow, and one to two channels"));
+  assert.ok(cta.includes("does not install or repair purchase tracking"));
+  // Updating entry points must not imply a fresh review of the technical guidance.
+  assert.ok(html.includes("Setup references checked September 30, 2026"));
+  assert.ok(html.includes("were checked against these references on September 30, 2026"));
+});
