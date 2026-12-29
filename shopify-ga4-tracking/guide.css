@@ -5,6 +5,27 @@
   line-height: 1.6;
 }
 
+.guide-next-link {
+  margin: 16px 0 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.guide-next-link a {
+  color: var(--blue);
+  text-underline-offset: 3px;
+}
+
+.guide-next-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.cta .guide-service-note {
+  margin-top: 12px;
+  font-size: 13px;
+}
+
 .section {
   overflow-wrap: anywhere;
 }
@@ -53,6 +74,8 @@ tbody th {
 }
 
 .guide-nav a:focus-visible,
+.guide-next-link a:focus-visible,
+.guide-next-actions a:focus-visible,
 .table-wrap:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 4px;

@@ -63,6 +63,27 @@ function sendProfitPlannerEvent(eventName, params = {}) {
   });
 }
 
+// These homepage actions report only after the page confirms the operation.
+// Keep the established event names, but distinguish a download request from a saved file.
+const builderActionEvents = new Map([
+  ["copyUrl", "campaign_url_copied"],
+  ["copySetupBrief", "ad_setup_brief_copied"],
+  ["copyReadinessPlan", "launch_readiness_plan_copied"],
+  ["downloadQaReport", "tracking_qa_report_downloaded"],
+  ["downloadCsv", "campaign_csv_downloaded"],
+  ["downloadChecklist", "ga4_checklist_downloaded"]
+]);
+
+document.addEventListener("builder:action-success", event => {
+  const action = event.detail?.action;
+  const eventName = builderActionEvents.get(action);
+  if (!eventName) return;
+  sendTrackingEvent(eventName, {
+    event_location: "builder",
+    action_result: action.startsWith("copy") ? "copy_succeeded" : "download_requested"
+  });
+});
+
 document.addEventListener("click", event => {
   const target = event.target.closest("a, button, label");
   if (!target) return;
@@ -96,11 +117,6 @@ document.addEventListener("click", event => {
     }
   }
 
-  if (target.id === "copyUrl") {
-    sendTrackingEvent("campaign_url_copied", { event_location: "builder" });
-    return;
-  }
-
   if (target.id === "loadSampleHero" || target.id === "loadSampleBuilder") {
     sendTrackingEvent("sample_builder_loaded", {
       event_location: getSectionLabel(target)
@@ -122,16 +138,6 @@ document.addEventListener("click", event => {
 
   if (target.id === "copyZhChecklist") {
     sendTrackingEvent("zh_ga4_checklist_copied", { event_location: "zh_builder" });
-    return;
-  }
-
-  if (target.id === "copySetupBrief") {
-    sendTrackingEvent("ad_setup_brief_copied", { event_location: "builder" });
-    return;
-  }
-
-  if (target.id === "copyReadinessPlan") {
-    sendTrackingEvent("launch_readiness_plan_copied", { event_location: "builder" });
     return;
   }
 
@@ -157,21 +163,6 @@ document.addEventListener("click", event => {
 
   if (target.id === "copyQaSummary") {
     sendTrackingEvent("ad_url_qa_summary_copied", { event_location: "url_qa_checker" });
-    return;
-  }
-
-  if (target.id === "downloadQaReport") {
-    sendTrackingEvent("tracking_qa_report_downloaded", { event_location: "builder" });
-    return;
-  }
-
-  if (target.id === "downloadCsv") {
-    sendTrackingEvent("campaign_csv_downloaded", { event_location: "builder" });
-    return;
-  }
-
-  if (target.id === "downloadChecklist") {
-    sendTrackingEvent("ga4_checklist_downloaded", { event_location: "builder" });
     return;
   }
 
