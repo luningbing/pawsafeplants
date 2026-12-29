@@ -13,6 +13,7 @@
   <link rel="canonical" href="https://whichadgotsale.com/manual-url-setup-service">
   <link rel="stylesheet" href="../assets/guide-pages.css">
   <style>
+    .button:disabled { opacity: 0.5; cursor: not-allowed; }
     .brief-form {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -240,7 +241,7 @@
 
         <article class="section" id="brief-generator">
           <h2>Generate a setup brief</h2>
-          <p>Fill what you know. Leave anything unclear as <code>I do not know</code>. The browser will generate a clean request you can copy, download, or send by email.</p>
+          <p>Fill what you know. Leave anything unclear as <code>I do not know</code>. Generate a local brief, then copy, download, or request an email draft. Nothing is submitted here; send the draft from your email app. Do not include passwords, customer data, or private order details.</p>
           <form class="brief-form" id="setupBriefForm">
             <div class="brief-field">
               <label for="briefStoreUrl">Store URL</label>
@@ -401,6 +402,7 @@ Main reporting question: I want to know which ad sent the sale.
     </footer>
   </main>
 
+  <script src="/assets/tool-actions.js"></script>
   <script>
     const generatedBrief = document.getElementById("generatedBrief");
     const generateServiceBriefButton = document.getElementById("generateServiceBrief");
@@ -440,53 +442,33 @@ Main reporting question: I want to know which ad sent the sale.
 
     function renderServiceBrief() {
       generatedBrief.textContent = buildServiceBrief();
-      setStatus("Setup brief generated. You can copy it, download it, or open an email draft.");
+      setStatus("Setup brief generated locally. Nothing has been submitted.");
     }
 
-    async function copyText(text) {
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(text);
-        } else {
-          const textarea = document.createElement("textarea");
-          textarea.value = text;
-          textarea.setAttribute("readonly", "");
-          textarea.style.position = "fixed";
-          textarea.style.opacity = "0";
-          document.body.appendChild(textarea);
-          textarea.select();
-          document.execCommand("copy");
-          document.body.removeChild(textarea);
-        }
-        setStatus("Intake brief copied.");
-      } catch (error) {
-        setStatus("Copy failed. You can still select the template manually.");
-      }
-    }
-
-    function downloadText(filename, content, mimeType) {
-      const blob = new Blob([content], { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    }
-
-    generateServiceBriefButton.addEventListener("click", renderServiceBrief);
-
-    copyServiceBriefButton.addEventListener("click", () => {
-      renderServiceBrief();
-      copyText(generatedBrief.textContent.trim());
+    const serviceVersion = () => buildServiceBrief();
+    window.ToolActions.bind({
+      button: generateServiceBriefButton, status: briefStatus, action: "generateServiceBrief",
+      version: serviceVersion, operation: renderServiceBrief
     });
-
-    downloadServiceBriefButton.addEventListener("click", () => {
-      renderServiceBrief();
-      downloadText("manual-url-setup-brief.txt", generatedBrief.textContent.trim(), "text/plain;charset=utf-8");
-      setStatus("Setup brief downloaded.");
+    window.ToolActions.bind({
+      button: copyServiceBriefButton, status: briefStatus, action: "copyServiceBrief",
+      version: serviceVersion,
+      operation: () => {
+        generatedBrief.textContent = buildServiceBrief();
+        return window.ToolActions.copy(generatedBrief.textContent);
+      },
+      success: "Intake brief copied. Nothing has been submitted.",
+      failure: "Copy failed. Try again or select the brief manually."
+    });
+    window.ToolActions.bind({
+      button: downloadServiceBriefButton, status: briefStatus, action: "downloadServiceBrief",
+      version: serviceVersion,
+      operation: () => {
+        generatedBrief.textContent = buildServiceBrief();
+        window.ToolActions.download("manual-url-setup-brief.txt", generatedBrief.textContent);
+      },
+      success: "Download started. Check your browser downloads. Nothing has been submitted.",
+      failure: "Download failed. Try again or copy the brief."
     });
 
     emailServiceBriefLink.addEventListener("click", event => {
@@ -494,11 +476,17 @@ Main reporting question: I want to know which ad sent the sale.
       const subject = "Manual URL setup request";
       const body = generatedBrief.textContent.trim();
       emailServiceBriefLink.href = `mailto:whichadgotsale@outlook.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      setStatus("Email draft opened.");
+      setStatus("Email draft requested. Send it from your email app; this site cannot confirm delivery. If no app opens, copy the brief and email it yourself.");
     });
 
     document.getElementById("setupBriefForm").addEventListener("input", () => {
       generatedBrief.textContent = buildServiceBrief();
+      setStatus("Brief updated locally. Nothing has been submitted.");
+    });
+    document.getElementById("setupBriefForm").addEventListener("submit", event => event.preventDefault());
+    document.getElementById("setupBriefForm").addEventListener("change", () => {
+      generatedBrief.textContent = buildServiceBrief();
+      setStatus("Brief updated locally. Nothing has been submitted.");
     });
   </script>
 </body>

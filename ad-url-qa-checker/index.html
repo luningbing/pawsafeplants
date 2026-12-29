@@ -13,6 +13,7 @@
   <link rel="canonical" href="https://whichadgotsale.com/ad-url-qa-checker">
   <link rel="stylesheet" href="../assets/guide-pages.css">
   <style>
+    .button:disabled { opacity: 0.5; cursor: not-allowed; }
     .checker-grid {
       margin-top: 26px;
       display: grid;
@@ -175,6 +176,7 @@
           <button class="button" id="loadQaSample" type="button">Load sample</button>
         </div>
         <p class="status-line">Use this before launch, after a short-link tool, or when UTMs are not showing in GA4.</p>
+        <p class="status-line" id="qaStatus" role="status" aria-live="polite"></p>
       </div>
 
       <div class="checker-panel">
@@ -197,7 +199,7 @@
         </div>
 
         <div class="result-actions">
-          <button class="button primary" id="copyQaSummary" type="button">Copy QA summary</button>
+          <button class="button primary" id="copyQaSummary" type="button" disabled>Copy QA summary</button>
         </div>
       </div>
     </section>
@@ -246,6 +248,7 @@
     </footer>
   </main>
 
+  <script src="/assets/tool-actions.js"></script>
   <script>
     const qaUrl = document.getElementById("qaUrl");
     const runUrlQa = document.getElementById("runUrlQa");
@@ -256,6 +259,10 @@
     const qaScore = document.getElementById("qaScore");
     const qaFindings = document.getElementById("qaFindings");
     const qaNextSteps = document.getElementById("qaNextSteps");
+    const qaStatus = document.getElementById("qaStatus");
+    let checkedInput = null;
+    const qaActions = [];
+    const refreshQaActions = () => qaActions.forEach(action => action.refresh());
     let latestQa = {
       score: 0,
       title: "URL QA score",
@@ -285,14 +292,15 @@
     }
 
     function repeatedKeys(search) {
-      const counts = {};
+      const counts = new Map();
       const query = search.startsWith("?") ? search.slice(1) : search;
       query.split("&").filter(Boolean).forEach(pair => {
         const rawKey = pair.split("=")[0] || "";
-        const key = decodeURIComponent(rawKey.replace(/\+/g, " ")).toLowerCase();
-        counts[key] = (counts[key] || 0) + 1;
+        // URLSearchParams safely decodes malformed escapes without throwing.
+        const key = new URLSearchParams(`${rawKey}=`).keys().next().value.toLowerCase();
+        counts.set(key, (counts.get(key) || 0) + 1);
       });
-      return Object.keys(counts).filter(key => counts[key] > 1);
+      return [...counts].filter(([, count]) => count > 1).map(([key]) => key);
     }
 
     function hasRiskyCustomerData(params) {
@@ -315,6 +323,7 @@
     }
 
     function checkUrl() {
+      checkedInput = null;
       const findings = [];
       const nextSteps = [];
       let score = 100;
@@ -331,7 +340,9 @@
           nextSteps: ["Paste a full product, collection, or landing page URL."]
         };
         renderQa();
-        return;
+        qaStatus.textContent = "Enter a valid URL, then check it again.";
+        refreshQaActions();
+        return false;
       }
 
       const params = url.searchParams;
@@ -389,7 +400,11 @@
       }
 
       latestQa = { score, title, note, findings, nextSteps };
+      checkedInput = qaUrl.value;
       renderQa();
+      qaStatus.textContent = "Static check complete. This does not verify redirects, checkout, or GA4.";
+      refreshQaActions();
+      return true;
     }
 
     function renderQa() {
@@ -421,32 +436,37 @@
       ].join("\n");
     }
 
-    async function copyText(text) {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        return;
-      }
-      const textarea = document.createElement("textarea");
-      textarea.value = text;
-      textarea.setAttribute("readonly", "");
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textarea);
+    qaActions.push(window.ToolActions.bind({
+      button: runUrlQa, status: qaStatus, action: "runUrlQa",
+      available: () => Boolean(qaUrl.value.trim()), version: () => qaUrl.value,
+      operation: checkUrl, failure: "Check failed. Review the URL and try again."
+    }));
+    qaActions.push(window.ToolActions.bind({
+      button: copyQaSummary, status: qaStatus, action: "copyQaSummary",
+      available: () => checkedInput !== null && checkedInput === qaUrl.value,
+      version: () => qaUrl.value,
+      operation: () => window.ToolActions.copy(buildQaSummary()),
+      success: "QA summary copied.",
+      failure: "Copy failed. Try again or select the findings manually."
+    }));
+    function invalidateQa() {
+      checkedInput = null;
+      latestQa = {
+        score: 0, title: "URL changed — check again",
+        note: "The previous result no longer applies.",
+        findings: ["Run Check URL for the current input."],
+        nextSteps: ["Check the current URL before copying a summary."]
+      };
+      renderQa();
+      qaStatus.textContent = "URL changed. Check it again before copying.";
+      refreshQaActions();
     }
-
-    runUrlQa.addEventListener("click", checkUrl);
+    qaUrl.addEventListener("input", invalidateQa);
+    qaUrl.addEventListener("change", invalidateQa);
     loadQaSample.addEventListener("click", () => {
       qaUrl.value = "https://example.com/products/sample-product?utm_source=meta&utm_medium=paid_social&utm_campaign=spring_sale_travel_bag&utm_content=hero_video";
       checkUrl();
     });
-    copyQaSummary.addEventListener("click", async () => {
-      await copyText(buildQaSummary());
-      qaNote.textContent = "QA summary copied.";
-    });
-
     checkUrl();
   </script>
 </body>

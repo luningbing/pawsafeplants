@@ -2,11 +2,31 @@
 
 Website: https://whichadgotsale.com/
 Chinese page: https://whichadgotsale.com/zh/
-Last reviewed: 2026-09-21
+Overview review date: 2026-09-21
+Shopify GA4 and URL-tool section updated: 2026-12-29
 
 ## Identity and scope
 
 WhichAdGotSale is an independent collection of free browser-based tools for small ecommerce sellers. It is not affiliated with TikTok, Shopify, Meta, Google or other platforms named on the site.
+
+## Shopify GA4 guided checks and URL tools
+
+- Shopify GA4 setup and guided troubleshooting: https://whichadgotsale.com/shopify-ga4-tracking
+- Quick answers for missing visits, missing purchases, and wrong campaign sources: https://whichadgotsale.com/shopify-ga4-tracking#quick-answers
+- Single campaign URL builder: https://whichadgotsale.com/
+- Bulk URL builder: https://whichadgotsale.com/bulk-utm-builder
+- Static ad URL checker: https://whichadgotsale.com/ad-url-qa-checker
+- Scoped manual URL setup service: https://whichadgotsale.com/manual-url-setup-service
+
+The Shopify guide provides setup instructions, official references, and a three-check path for each problem. The guided results are user-reported observations, not an automatic audit. It does not connect to Shopify or GA4 accounts. The three quick answers and the full setup guidance are present in the page HTML without running JavaScript; the interactive checklist requires JavaScript.
+
+Users can review answers and copy or download a local next-step summary. Checklist answers are not included in analytics and reset on refresh. The URL checker does not follow redirects or inspect checkout. A visible visit does not prove purchase collection, and URL labels do not install purchase events or prove attribution accuracy.
+
+The USD 99 service covers one store, one landing-page flow, and one to two channels. It does not include installing or repairing purchase tracking; additional development needs a separate scope. The brief generator creates local text or requests an email draft; it does not submit a service request or confirm email delivery.
+
+This file is an optional navigation aid, not a substitute for the linked public pages. The overview review date above is not a claim that every platform reference or tool has been re-audited.
+
+## TikTok Shop seller economics
 
 The TikTok Shop seller economics cluster covers eight separate questions:
 
@@ -51,7 +71,7 @@ The tool helps users:
 - Choose beginner-safe presets for Meta Ads, TikTok Ads, Google Ads, AppLovin, affiliate traffic, email, SMS, QR campaigns, and manual traffic sources.
 - Use optional advanced macro formats only when the ad platform tokens have been verified.
 - Check an existing ad URL for missing labels, duplicate parameters, customer-data risk, and launch-readiness issues.
-- Generate a manual setup brief that can be copied, downloaded, or sent by email for the USD 99 starter service.
+- Generate a local manual setup brief that can be copied, downloaded, or prepared as an email draft for the USD 99 starter service.
 - Use GA4 Realtime to verify traffic before spending more on ads.
 - Use the Chinese page for Chinese cross-border independent-store sellers who want ad attribution URL setup before checking GA4.
 - Answer beginner questions about ad landing page URLs, UTM parameters, GA4 Realtime checks, Shopify campaign links, and advanced macros.
@@ -59,6 +79,7 @@ The tool helps users:
 Primary pages:
 
 - Home tool: https://whichadgotsale.com/
+- Shopify GA4 setup and guided troubleshooting: https://whichadgotsale.com/shopify-ga4-tracking
 - Chinese ad attribution URL tool: https://whichadgotsale.com/zh/
 - TikTok Shop seller tools hub: https://whichadgotsale.com/tiktok-shop-seller-tools/
 - TikTok Shop US profit planner: https://whichadgotsale.com/tiktok-shop-profit-planner/
@@ -95,6 +116,9 @@ High-intent beginner questions the site answers:
 - Why are Meta Ads URL parameters not showing in GA4?
 - How should TikTok ad URLs be tracked in GA4?
 - Should Google Ads beginners use a final URL suffix or tracking template?
+- Why are Shopify visits missing from GA4?
+- Why does GA4 show Shopify visits but no purchases?
+- Why do Shopify purchases show the wrong campaign source?
 - What is a free UTM builder alternative for ecommerce ad landing pages?
 - Why does a TikTok Shop payout not match the order total?
 - How much TikTok Shop creator commission can an order afford?

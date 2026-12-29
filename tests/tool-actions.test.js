@@ -1,0 +1,274 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const root = path.resolve(__dirname, "..");
+const helper = fs.readFileSync(path.join(root, "assets/tool-actions.js"), "utf8");
+const analytics = fs.readFileSync(path.join(root, "assets/ga4.js"), "utf8");
+
+function page(route, options = {}) {
+  const html = fs.readFileSync(path.join(root, route, "index.html"), "utf8");
+  const elements = new Map();
+  const listeners = new Map();
+  const children = new Set();
+  const copied = [];
+  const downloads = [];
+  const blobs = [];
+  const revoked = [];
+  const element = (id = "", tag = "div") => {
+    const handlers = new Map();
+    return {
+      id, value: "", textContent: "", innerHTML: "", disabled: false, hidden: false,
+      style: {}, dataset: {}, attributes: {},
+      setAttribute(key, value) { this.attributes[key] = value; },
+      removeAttribute(key) { delete this.attributes[key]; },
+      select() {}, focus() {},
+      remove() { children.delete(this); },
+      closest(selector) { return selector === "section" ? null : this; },
+      matches() { return false; },
+      addEventListener(type, handler) { handlers.set(type, handler); },
+      fire(type = "click") { return handlers.get(type)?.({ target: this, preventDefault() {} }); },
+      click() {
+        if (tag === "a") {
+          if (options.failDownload) throw new Error("blocked");
+          downloads.push(this.download);
+        } else if (!this.disabled) return this.fire();
+      }
+    };
+  };
+  for (const [, id] of html.matchAll(/\bid="([^"]+)"/g)) elements.set(id, element(id));
+  for (const [, id, value] of html.matchAll(/<input\b[^>]*id="([^"]+)"[^>]*value="([^"]*)"/g)) {
+    elements.get(id).value = value;
+  }
+  for (const [, id, value] of html.matchAll(/<select\b[^>]*id="([^"]+)"[^>]*>\s*<option value="([^"]*)"/g)) {
+    elements.get(id).value = value;
+  }
+  for (const [, id, value] of html.matchAll(/<textarea\b[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/textarea>/g)) {
+    elements.get(id).value = value;
+  }
+  const document = {
+    title: "Test",
+    body: {
+      appendChild(node) { children.add(node); },
+      removeChild(node) { children.delete(node); }
+    },
+    head: { appendChild() {} },
+    getElementById(id) { return elements.get(id); },
+    createElement(tag) { return element("", tag); },
+    execCommand() {
+      if (options.throwLegacy) throw new Error("blocked");
+      return options.legacyResult ?? true;
+    },
+    addEventListener(type, handler) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(handler);
+    },
+    dispatchEvent(event) { for (const handler of listeners.get(event.type) || []) handler(event); }
+  };
+  class LocalURL extends URL {
+    static createObjectURL(blob) {
+      if (options.failBlob) throw new Error("blocked");
+      blobs.push(blob);
+      return "blob:test";
+    }
+    static revokeObjectURL(url) { revoked.push(url); }
+  }
+  const window = {
+    isSecureContext: !options.legacy,
+    dataLayer: [],
+    location: { origin: "http://localhost", pathname: `/${route}` }
+  };
+  const context = vm.createContext({
+    window, document, dataLayer: window.dataLayer, URL: LocalURL, URLSearchParams, Blob,
+    navigator: { clipboard: { async writeText(text) {
+      if (options.write) await options.write(text);
+      copied.push(text);
+    } } },
+    CustomEvent: class {
+      constructor(type, init) { this.type = type; this.detail = init.detail; }
+    }
+  });
+  vm.runInContext(helper, context);
+  vm.runInContext([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1], context);
+  if (!options.noAnalytics) vm.runInContext(analytics, context);
+  return {
+    elements, document, context, children, copied, downloads, blobs, revoked,
+    events: () => window.dataLayer.filter(item => item[0] === "event").map(item => ({
+      name: item[1], params: item[2]
+    })),
+    change(id, value, type = "input") {
+      elements.get(id).value = value;
+      return elements.get(id).fire(type);
+    }
+  };
+}
+
+const targets = [
+  ["bulk-utm-builder", "copyBulkCsv", "bulkStatus", "bulk_csv_copied"],
+  ["ad-url-qa-checker", "copyQaSummary", "qaStatus", "ad_url_qa_summary_copied"],
+  ["manual-url-setup-service", "copyServiceBrief", "briefStatus", "manual_setup_brief_copied"]
+];
+
+for (const [route, id, status, name] of targets) {
+  test(`${route}: copy succeeds once; payload excludes user content`, async () => {
+    const p = page(route);
+    assert.deepEqual(p.events(), [], "sample rendering is not usage");
+    await p.elements.get(id).click();
+    assert.equal(p.copied.length, 1);
+    assert.equal(p.events().length, 1);
+    assert.equal(p.events()[0].name, name);
+    assert.equal(p.events()[0].params.action_result, "copy_succeeded");
+    assert.ok(!JSON.stringify(p.events()).includes("example.com"));
+    assert.equal(p.children.size, 0);
+    assert.match(p.elements.get(status).textContent, /copied/i);
+  });
+
+  for (const options of [
+    { write: async () => { throw new Error("denied"); } },
+    { legacy: true, legacyResult: false },
+    { legacy: true, throwLegacy: true }
+  ]) {
+    test(`${route}: clipboard failure is recoverable and never success (${Object.keys(options)})`, async () => {
+      const p = page(route, options);
+      await p.elements.get(id).click();
+      assert.deepEqual(p.events(), []);
+      assert.equal(p.children.size, 0);
+      assert.equal(p.elements.get(id).disabled, false);
+      assert.match(p.elements.get(status).textContent, /copy failed/i);
+    });
+  }
+
+  test(`${route}: legacy success and missing analytics remain usable`, async () => {
+    const p = page(route, { legacy: true, noAnalytics: true });
+    await p.elements.get(id).click();
+    assert.equal(p.children.size, 0);
+    assert.match(p.elements.get(status).textContent, /copied/i);
+    assert.equal(p.elements.get(id).disabled, false);
+  });
+}
+
+test("bulk input changes invalidate exports until explicitly regenerated", async () => {
+  const p = page("bulk-utm-builder");
+  p.change("bulkRows", "");
+  for (const id of ["generateBulkUrls", "copyBulkCsv", "downloadBulkCsv"]) {
+    assert.equal(p.elements.get(id).disabled, true);
+    await p.elements.get(id).fire();
+  }
+  assert.deepEqual(p.events(), []);
+  p.change("bulkRows", "https://");
+  await p.elements.get("generateBulkUrls").click();
+  assert.equal(p.elements.get("copyBulkCsv").disabled, true);
+  assert.deepEqual(p.events(), []);
+  p.change("bulkRows", "https://example.com/p?variant=123&utm_source=old&utm_source=dup#details");
+  await p.elements.get("generateBulkUrls").click();
+  assert.equal(p.events()[0].name, "bulk_urls_generated");
+  await p.elements.get("copyBulkCsv").click();
+  const csvUrl = new URL(p.copied[0].split("\n")[1].split(",").at(-1));
+  assert.deepEqual(csvUrl.searchParams.getAll("utm_source"), ["meta"]);
+  assert.equal(csvUrl.searchParams.get("variant"), "123");
+  assert.equal(csvUrl.hash, "#details");
+  p.change("bulkChannel", "tiktok", "change");
+  assert.equal(p.elements.get("copyBulkCsv").disabled, true);
+  await p.elements.get("copyBulkCsv").fire();
+  assert.equal(p.copied.length, 1);
+});
+
+test("QA invalid, stale, and malformed-escape inputs cannot reuse old results", async () => {
+  const p = page("ad-url-qa-checker");
+  p.change("qaUrl", "");
+  assert.equal(p.elements.get("runUrlQa").disabled, true);
+  assert.equal(p.elements.get("copyQaSummary").disabled, true);
+  p.change("qaUrl", "https://");
+  await p.elements.get("runUrlQa").click();
+  assert.equal(p.elements.get("copyQaSummary").disabled, true);
+  assert.deepEqual(p.events(), []);
+  p.change("qaUrl", "https://example.com?%broken=a&%broken=b");
+  await p.elements.get("runUrlQa").click();
+  assert.equal(p.elements.get("copyQaSummary").disabled, false, "warnings are a valid check result");
+  await p.elements.get("copyQaSummary").click();
+  assert.equal(p.copied.length, 1);
+  assert.equal(p.events().length, 2);
+  assert.match(p.copied[0], /Duplicate parameter/);
+});
+
+test("pending copy blocks repeats and cannot revive stale output after inputs change", async () => {
+  let resolve;
+  const p = page("bulk-utm-builder", { write: () => new Promise(done => { resolve = done; }) });
+  const pending = p.elements.get("copyBulkCsv").click();
+  await p.elements.get("copyBulkCsv").fire();
+  assert.deepEqual(p.events(), []);
+  p.change("bulkRows", "");
+  resolve();
+  await pending;
+  assert.equal(p.copied.length, 1);
+  assert.equal(p.events().length, 1);
+  assert.equal(p.elements.get("copyBulkCsv").disabled, true);
+  assert.match(p.elements.get("bulkStatus").textContent, /generate/i);
+});
+
+for (const [route, id, filename] of [
+  ["bulk-utm-builder", "downloadBulkCsv", "bulk_utm_urls.csv"],
+  ["manual-url-setup-service", "downloadServiceBrief", "manual-url-setup-brief.txt"]
+]) {
+  test(`${route}: download requests have correct content and cleanup`, async () => {
+    const p = page(route);
+    await p.elements.get(id).click();
+    assert.deepEqual(p.downloads, [filename]);
+    assert.ok((await p.blobs[0].text()).length > 100);
+    assert.equal(p.events()[0].params.action_result, "download_requested");
+    assert.equal(p.children.size, 0);
+    assert.equal(p.revoked.length, 1);
+  });
+  for (const options of [{ failBlob: true }, { failDownload: true }]) {
+    test(`${route}: failed download does not emit success (${Object.keys(options)})`, async () => {
+      const p = page(route, options);
+      await p.elements.get(id).click();
+      assert.deepEqual(p.events(), []);
+      assert.equal(p.children.size, 0);
+      assert.equal(p.elements.get(id).disabled, false);
+      if (options.failDownload) assert.equal(p.revoked.length, 1);
+    });
+  }
+}
+
+test("service brief uses latest fields; email is a draft request, not a submission", async () => {
+  const p = page("manual-url-setup-service");
+  p.change("briefQuestion", "private brief not for analytics");
+  await p.elements.get("generateServiceBrief").click();
+  await p.elements.get("copyServiceBrief").click();
+  assert.match(p.copied[0], /private brief not for analytics/);
+  assert.match(p.copied[0], /I do not know/);
+  await p.elements.get("emailServiceBrief").fire();
+  assert.match(p.elements.get("emailServiceBrief").href, /^mailto:/);
+  assert.match(p.elements.get("briefStatus").textContent, /cannot confirm delivery/i);
+  assert.ok(!JSON.stringify(p.events()).includes("private brief"));
+});
+
+test("tool analytics ignores unknown actions and extra event content", () => {
+  const p = page("bulk-utm-builder");
+  for (const action of ["constructor", "__proto__", "unknown"]) {
+    p.document.dispatchEvent({ type: "tool:action-success", detail: { action } });
+  }
+  assert.deepEqual(p.events(), []);
+  p.document.dispatchEvent({
+    type: "tool:action-success",
+    detail: { action: "copyBulkCsv", url: "https://private.example", answers: ["private-answer"], text: "private-brief" }
+  });
+  assert.equal(p.events().length, 1);
+  assert.ok(!JSON.stringify(p.events()).includes("private"));
+});
+
+test("clipboard rejection can be retried successfully", async () => {
+  let reject = true;
+  const p = page("ad-url-qa-checker", {
+    write: async () => { if (reject) throw new Error("denied"); }
+  });
+  await p.elements.get("copyQaSummary").click();
+  assert.deepEqual(p.events(), []);
+  reject = false;
+  await p.elements.get("copyQaSummary").click();
+  assert.equal(p.events().length, 1);
+  assert.match(p.elements.get("qaStatus").textContent, /copied/i);
+});

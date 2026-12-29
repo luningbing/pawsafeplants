@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Shopify GA4 Ecommerce Tracking Setup &amp; Purchase Checks | WhichAdGotSale</title>
-  <meta name="description" content="Set up Shopify GA4 with Google &amp; YouTube, verify ecommerce and purchase events, check transaction IDs, and troubleshoot duplicate tracking without adding another tag.">
+  <meta name="description" content="Work through guided Shopify GA4 checks for missing visits, missing purchases, or wrong sources. Get a local next-step summary, plus setup and purchase verification guidance.">
   <meta property="og:title" content="Shopify GA4 Ecommerce Tracking Setup">
-  <meta property="og:description" content="Connect GA4, inspect one purchase, and check for duplicate senders. A Shopify setup and verification guide with official references.">
+  <meta property="og:description" content="Choose your Shopify GA4 problem, work through three guided checks, and copy a next-step summary. No account connection or automatic audit.">
   <meta property="og:type" content="article">
   <meta property="og:image" content="https://whichadgotsale.com/assets/workflow.png">
   <meta property="og:url" content="https://whichadgotsale.com/shopify-ga4-tracking">
@@ -14,13 +14,23 @@
   <link rel="stylesheet" href="../assets/guide-pages.css">
   <link rel="stylesheet" href="/shopify-ga4-tracking/guide.css">
   <script defer src="../assets/ga4.js"></script>
+  <script defer src="/assets/tool-actions.js"></script>
+  <script defer src="/shopify-ga4-tracking/checks.js"></script>
+  <script defer src="/shopify-ga4-tracking/wizard.js"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "@id": "https://whichadgotsale.com/shopify-ga4-tracking#article",
+    "url": "https://whichadgotsale.com/shopify-ga4-tracking",
     "headline": "Shopify GA4 Ecommerce Tracking Setup",
-    "description": "Connect Shopify to GA4, verify ecommerce purchase parameters, and troubleshoot duplicate tracking.",
+    "description": "Set up Shopify GA4, verify a purchase, and work through guided checks for missing visits, missing purchases, or campaign-source issues.",
+    "image": "https://whichadgotsale.com/assets/workflow.png",
+    "author": {
+      "@type": "Organization",
+      "name": "WhichAdGotSale",
+      "url": "https://whichadgotsale.com/"
+    },
     "dateModified": "2026-12-29",
     "inLanguage": "en",
     "mainEntityOfPage": "https://whichadgotsale.com/shopify-ga4-tracking"
@@ -48,9 +58,10 @@
         <p class="eyebrow">Shopify setup and verification</p>
         <h1>Shopify GA4 Ecommerce Tracking Setup</h1>
         <p class="subhead">Connect GA4 through Google &amp; YouTube, then inspect one purchase with its order ID, currency, value, and items. A page view alone does not prove that ecommerce tracking works.</p>
-        <p class="guide-updated">Page updated <time datetime="2026-12-29">December 29, 2026</time> · Setup references checked September 30, 2026</p>
+        <p class="guide-updated">By <a href="../" rel="author">WhichAdGotSale</a> · Page updated <time datetime="2026-12-29">December 29, 2026</time> · Setup references checked September 30, 2026</p>
         <div class="hero-actions">
-          <a class="button primary" href="#install">Start the setup</a>
+          <a class="button primary" href="#troubleshooter">Find my next check</a>
+          <a class="button" href="#install">Read the setup</a>
           <a class="button" href="#verify-purchase">Verify a purchase</a>
         </div>
         <p class="guide-next-link">Already verified a purchase? <a href="../#builder">Build a free campaign link</a> and check the labeled visit next.</p>
@@ -73,8 +84,74 @@
       </article>
     </section>
 
+    <section class="section wizard" id="troubleshooter" aria-labelledby="shopifyChecksTitle">
+      <div class="wizard-intro">
+        <p class="eyebrow">Free guided checks · no login</p>
+        <h2 id="shopifyChecksTitle" tabindex="-1">What is not working in Shopify GA4?</h2>
+        <p>Choose a problem and answer three checks. Get a concrete next step and a summary you can keep.</p>
+        <p class="guide-note">This is a guided checklist, not an automatic audit. We do not connect to Shopify or GA4. Answers stay in this tab's memory, are not included in analytics, and reset on refresh. Do not enter credentials or customer/order details.</p>
+      </div>
+      <noscript><p>JavaScript is needed for the guided checklist. You can still <a href="#install">read the setup</a> and <a href="#verify-purchase">verify a purchase</a> below.</p></noscript>
+      <div id="shopifyWizardApp" hidden>
+        <div id="shopifyChooser">
+          <fieldset class="wizard-options" id="shopifyPaths">
+            <legend>Choose the closest problem</legend>
+            <label><input type="radio" name="shopifyPath" value="visits"><span><strong>I cannot see visits</strong><small>Check the destination, storefront access, and a controlled visit.</small></span></label>
+            <label><input type="radio" name="shopifyPath" value="purchase"><span><strong>I see visits, but no purchases</strong><small>Check an authorized order and its purchase parameters.</small></span></label>
+            <label><input type="radio" name="shopifyPath" value="attribution"><span><strong>Purchases show the wrong source</strong><small>Separate event delivery, landing-page labels, and report scope.</small></span></label>
+          </fieldset>
+          <button class="button primary" id="startShopifyChecks" type="button" disabled>Start checks</button>
+        </div>
+        <div id="shopifyStep" hidden>
+          <p class="wizard-progress" id="shopifyProgress"></p>
+          <h3 id="shopifyStepHeading" tabindex="-1">Your next check</h3>
+          <fieldset class="wizard-options wizard-answers" id="shopifyAnswers" aria-describedby="shopifyStepHelp">
+            <legend id="shopifyQuestion"></legend>
+            <label><input type="radio" name="shopifyAnswer" value="yes"><span>Yes — I confirmed this</span></label>
+            <label><input type="radio" name="shopifyAnswer" value="no"><span>No — not confirmed</span></label>
+            <label><input type="radio" name="shopifyAnswer" value="unsure"><span>I am not sure</span></label>
+          </fieldset>
+          <p class="guide-note" id="shopifyStepHelp"></p>
+          <p><a id="shopifyStepGuide" href="#install">Read the related guidance</a></p>
+          <div class="hero-actions wizard-actions">
+            <button class="button primary" id="nextShopifyCheck" type="button" disabled>Next check</button>
+            <button class="button" id="backShopifyCheck" type="button">Back</button>
+          </div>
+        </div>
+        <div id="shopifyResult" hidden>
+          <p class="eyebrow">Your reported observations</p>
+          <h3 id="shopifyResultHeading" tabindex="-1">Your next steps</h3>
+          <p id="shopifyCounts"></p>
+          <div class="wizard-priority"><strong>Start here</strong><p id="shopifyPriority"></p></div>
+          <ol class="wizard-review" id="shopifyReview"></ol>
+          <p class="guide-note">These answers do not prove a root cause, certify that tracking is fixed, or confirm attribution accuracy. Keep test traffic separate from real demand.</p>
+          <div class="hero-actions wizard-actions">
+            <button class="button primary" id="copyShopifyChecks" type="button" disabled>Copy summary</button>
+            <button class="button" id="downloadShopifyChecks" type="button" disabled>Download summary</button>
+            <button class="button" id="reviewShopifyChecks" type="button">Review answers</button>
+          </div>
+          <p class="guide-note">Need help with landing-page links or campaign naming? <a href="../manual-url-setup-service/">Review the USD 99 URL setup scope</a>. It does not include installing or repairing purchase tracking; extra development requires a separate scope.</p>
+        </div>
+        <div class="wizard-footer">
+          <p class="wizard-status" id="shopifyCheckStatus" role="status" aria-live="polite"></p>
+          <button class="button" id="resetShopifyChecks" type="button" hidden>Start over</button>
+        </div>
+      </div>
+    </section>
+
     <section class="content-grid">
       <div class="stack">
+        <article class="section" id="quick-answers">
+          <h2>Shopify GA4 troubleshooting: quick answers</h2>
+          <h3 id="missing-visits">Why are Shopify visits missing from GA4?</h3>
+          <p>First confirm that Shopify's saved Google &amp; YouTube destination matches the GA4 property and web stream you are viewing. Check storefront access and analytics consent, then make one controlled visit. Use Realtime, or DebugView with debug mode enabled. <a href="#install">Review the connection</a> and <a href="#source-debugview">DebugView requirements</a>.</p>
+          <h3 id="missing-purchases">Why does GA4 show Shopify visits but no purchases?</h3>
+          <p>A visible visit does not prove purchase collection. Check a known, authorized order in a supported test mode, then inspect its <code>purchase</code> event, <code>transaction_id</code>, currency, items, and value. Do not add a second tag just because an event is missing. <a href="#verify-purchase">Follow the order-level verification</a>.</p>
+          <h3 id="wrong-source">Why do Shopify purchases show the wrong campaign source?</h3>
+          <p>First establish purchase delivery. For a manually tagged test, inspect campaign labels after redirects, then compare the same dates, time zone, and report scope. Session sources and first-user sources answer different questions; DebugView is not final attribution evidence. <a href="#campaign-reports">Check campaign-report scope</a>.</p>
+          <p class="guide-note">These are starting checks, not a diagnosis of your store. The <a href="#troubleshooter">guided checklist</a> organizes your observations; it does not connect to accounts or confirm a fix.</p>
+        </article>
+
         <article class="section" id="install">
           <h2>1. Install GA4 through Google &amp; YouTube</h2>
           <ol class="step-list">
@@ -152,6 +229,12 @@
           </ul>
         </article>
 
+        <article class="section" id="campaign-reports">
+          <h2>6. Separate event delivery from campaign reporting</h2>
+          <p>For a manually tagged test, inspect the actual landing address after redirects and compare the expected UTM labels. The <a href="../ad-url-qa-checker/">URL checker</a> reviews pasted parameters, not redirects or your account. Google Ads auto-tagging needs its own setup checks; do not replace it blindly with manual UTMs. <a href="#source-campaigns">[5]</a></p>
+          <p>Once purchase delivery is established, compare the same date range and time zone in reports with the appropriate scope. Traffic acquisition addresses session sources; first-user acquisition and event attribution answer different questions. Allow report processing, and do not use DebugView to settle attribution. <a href="#source-debugview">[2]</a> <a href="#source-scope">[6]</a></p>
+        </article>
+
         <article class="section" id="faq">
           <h2>Common setup questions</h2>
           <h3>Do I need Merchant Center to connect GA4?</h3>
@@ -164,12 +247,14 @@
 
         <article class="section" id="sources">
           <h2>Official references</h2>
-          <p>The setup route and event rules above were checked against these references on September 30, 2026. This guide has not been independently validated on your Shopify store.</p>
+          <p>The setup route and event rules in sections 1–5 were checked against these references on September 30, 2026; the guided checklist does not re-audit that guidance. This guide has not been independently validated on your Shopify store.</p>
           <ol class="note-list">
             <li id="source-shopify"><a href="https://help.shopify.com/en/manual/reports-and-analytics/google-analytics/google-analytics-setup">Shopify: Setting up Google Analytics 4</a></li>
             <li id="source-debugview"><a href="https://support.google.com/analytics/answer/7201382?hl=en">Google: Monitor events in DebugView</a></li>
             <li id="source-ecommerce"><a href="https://developers.google.com/analytics/devguides/collection/ga4/ecommerce">Google: Measure ecommerce</a></li>
             <li id="source-deduplication"><a href="https://support.google.com/analytics/answer/12313109?hl=en">Google: Minimize duplicate key events with transaction IDs</a></li>
+            <li id="source-campaigns"><a href="https://support.google.com/analytics/answer/10917952?hl=en">Google: Collect campaign data with custom URLs</a></li>
+            <li id="source-scope"><a href="https://support.google.com/analytics/answer/11080067?hl=en">Google: Traffic-source dimensions, scope, and attribution</a></li>
           </ol>
         </article>
       </div>
@@ -177,11 +262,14 @@
       <aside class="stack">
         <nav class="section guide-nav" aria-label="On this page">
           <h2>On this page</h2>
+          <a href="#troubleshooter">Find my next check</a>
+          <a href="#quick-answers">Read the quick answers</a>
           <a href="#install">Install the connection</a>
           <a href="#events">Check ecommerce events</a>
           <a href="#verify-purchase">Verify a purchase</a>
           <a href="#duplicates">Find duplicate senders</a>
           <a href="#qa-traffic">Separate QA traffic</a>
+          <a href="#campaign-reports">Check report scope</a>
           <a href="#faq">Setup questions</a>
           <a href="#sources">Official references</a>
         </nav>
