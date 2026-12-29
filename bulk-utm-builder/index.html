@@ -13,6 +13,7 @@
   <link rel="canonical" href="https://whichadgotsale.com/bulk-utm-builder">
   <link rel="stylesheet" href="../assets/guide-pages.css">
   <style>
+    .button:disabled { opacity: 0.5; cursor: not-allowed; }
     .tool-grid {
       margin-top: 26px;
       display: grid;
@@ -235,7 +236,7 @@ https://example.com/collections/summer-sale,spring_sale_collection,collection_ba
         </div>
 
         <p class="error-line" id="bulkError" hidden></p>
-        <p class="status-line" id="bulkStatus">Ready to generate a small batch.</p>
+        <p class="status-line" id="bulkStatus" role="status" aria-live="polite">Ready to generate a small batch.</p>
       </div>
 
       <div class="tool-panel">
@@ -246,8 +247,8 @@ https://example.com/collections/summer-sale,spring_sale_collection,collection_ba
         </div>
 
         <div class="result-actions">
-          <button class="button primary" id="copyBulkCsv" type="button">Copy CSV</button>
-          <button class="button" id="downloadBulkCsv" type="button">Download CSV</button>
+          <button class="button primary" id="copyBulkCsv" type="button" disabled>Copy CSV</button>
+          <button class="button" id="downloadBulkCsv" type="button" disabled>Download CSV</button>
         </div>
 
         <div class="table-wrap">
@@ -313,6 +314,7 @@ https://example.com/collections/summer-sale,spring_sale_collection,collection_ba
     </footer>
   </main>
 
+  <script src="/assets/tool-actions.js"></script>
   <script>
     const bulkPresets = {
       meta: { source: "meta", medium: "paid_social" },
@@ -339,6 +341,12 @@ https://example.com/collections/summer-sale,spring_sale_collection,collection_ba
     const bulkStatus = document.getElementById("bulkStatus");
     const bulkTable = document.getElementById("bulkTable");
     let latestBulkRows = [];
+    let generatedInput = null;
+    const bulkFields = [bulkRows, bulkChannel, bulkPrefix, bulkContent, bulkMarket];
+    const bulkVersion = () => JSON.stringify(bulkFields.map(field => field.value));
+    const hasCurrentRows = () => latestBulkRows.length > 0 && generatedInput === bulkVersion();
+    const bulkActions = [];
+    const refreshBulkActions = () => bulkActions.forEach(action => action.refresh());
 
     function slugify(value, fallback) {
       const normalized = String(value || "")
@@ -442,46 +450,52 @@ https://example.com/collections/summer-sale,spring_sale_collection,collection_ba
       return [header, ...rows].map(row => row.map(csvCell).join(",")).join("\n");
     }
 
-    function downloadText(filename, content, mimeType) {
-      const blob = new Blob([content], { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    }
-
-    async function copyText(text) {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        return;
-      }
-      const textarea = document.createElement("textarea");
-      textarea.value = text;
-      textarea.setAttribute("readonly", "");
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textarea);
-    }
-
     function generate() {
       const { output, errors } = buildBulkRows();
       latestBulkRows = output;
+      generatedInput = bulkVersion();
       renderBulkRows(output);
       bulkError.hidden = errors.length === 0;
       bulkError.textContent = errors.join(" ");
       bulkStatus.textContent = output.length
-        ? `Generated ${output.length} URL${output.length === 1 ? "" : "s"}. Click one final URL yourself and check GA4 Realtime before spending.`
+        ? `Generated ${output.length} URL${output.length === 1 ? "" : "s"}${errors.length ? `; skipped ${errors.length} invalid row${errors.length === 1 ? "" : "s"}` : ""}. Click one final URL yourself and check GA4 Realtime before spending.`
         : "No valid URLs generated yet.";
+      refreshBulkActions();
+      return output.length > 0;
     }
 
-    generateBulkUrls.addEventListener("click", generate);
+    bulkActions.push(window.ToolActions.bind({
+      button: generateBulkUrls, status: bulkStatus, action: "generateBulkUrls",
+      available: () => Boolean(bulkRows.value.trim()), version: bulkVersion,
+      operation: generate, failure: "Generation failed. Check the rows and try again."
+    }));
+    bulkActions.push(window.ToolActions.bind({
+      button: copyBulkCsv, status: bulkStatus, action: "copyBulkCsv",
+      available: hasCurrentRows, version: bulkVersion,
+      operation: () => window.ToolActions.copy(buildBulkCsv()),
+      success: "CSV copied. Paste it into your ad setup task or spreadsheet.",
+      failure: "Copy failed. Try again or download the CSV."
+    }));
+    bulkActions.push(window.ToolActions.bind({
+      button: downloadBulkCsv, status: bulkStatus, action: "downloadBulkCsv",
+      available: hasCurrentRows, version: bulkVersion,
+      operation: () => window.ToolActions.download("bulk_utm_urls.csv", buildBulkCsv(), "text/csv;charset=utf-8"),
+      success: "Download started. Check your browser downloads.",
+      failure: "Download failed. Try again or copy the CSV."
+    }));
+
+    bulkFields.forEach(field => {
+      function invalidate() {
+        generatedInput = null;
+        latestBulkRows = [];
+        renderBulkRows([]);
+        bulkError.hidden = true;
+        bulkStatus.textContent = "Inputs changed. Generate batch URLs again before exporting.";
+        refreshBulkActions();
+      }
+      field.addEventListener("input", invalidate);
+      field.addEventListener("change", invalidate);
+    });
 
     loadBulkSample.addEventListener("click", () => {
       bulkRows.value = [
@@ -494,20 +508,6 @@ https://example.com/collections/summer-sale,spring_sale_collection,collection_ba
       bulkMarket.value = "";
       bulkChannel.value = "meta";
       generate();
-    });
-
-    copyBulkCsv.addEventListener("click", async () => {
-      if (!latestBulkRows.length) generate();
-      if (!latestBulkRows.length) return;
-      await copyText(buildBulkCsv());
-      bulkStatus.textContent = "CSV copied. Paste it into your ad setup task or spreadsheet.";
-    });
-
-    downloadBulkCsv.addEventListener("click", () => {
-      if (!latestBulkRows.length) generate();
-      if (!latestBulkRows.length) return;
-      downloadText("bulk_utm_urls.csv", buildBulkCsv(), "text/csv;charset=utf-8");
-      bulkStatus.textContent = "CSV downloaded.";
     });
 
     generate();

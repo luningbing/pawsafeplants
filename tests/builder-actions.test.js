@@ -252,12 +252,20 @@ test("the builder remains usable when the analytics script is unavailable", asyn
   assert.equal(page.elements.get("downloadCsv").disabled, false);
 });
 
-test("other pages' existing click events are retained", async () => {
+test("migrated tool clicks do not imply success; unrelated click events are retained", async () => {
   const page = createPage();
+  for (const id of [
+    "generateBulkUrls", "copyBulkCsv", "downloadBulkCsv", "runUrlQa", "copyQaSummary",
+    "generateServiceBrief", "copyServiceBrief", "downloadServiceBrief"
+  ]) {
+    const target = { id, closest() { return this; }, matches() { return false; } };
+    page.document.dispatchEvent({ type: "click", target });
+  }
+  assert.deepEqual(page.events(), []);
   for (const [id, eventName] of [
-    ["copyBulkCsv", "bulk_csv_copied"],
-    ["copyQaSummary", "ad_url_qa_summary_copied"],
-    ["copyServiceBrief", "manual_setup_brief_copied"]
+    ["copyZhUrl", "zh_campaign_url_copied"],
+    ["copyTemplate", "manual_intake_copied"],
+    ["emailServiceBrief", "manual_setup_email_clicked"]
   ]) {
     const target = { id, closest() { return this; }, matches() { return false; } };
     page.document.dispatchEvent({ type: "click", target });

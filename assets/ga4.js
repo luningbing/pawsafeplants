@@ -84,6 +84,28 @@ document.addEventListener("builder:action-success", event => {
   });
 });
 
+// A static allowlist: never forward tool text, URLs, brief fields, or answers.
+const toolActionEvents = new Map([
+  ["generateBulkUrls", ["bulk_urls_generated", "bulk_builder", "generated"]],
+  ["copyBulkCsv", ["bulk_csv_copied", "bulk_builder", "copy_succeeded"]],
+  ["downloadBulkCsv", ["bulk_csv_downloaded", "bulk_builder", "download_requested"]],
+  ["runUrlQa", ["ad_url_qa_checked", "url_qa_checker", "checked"]],
+  ["copyQaSummary", ["ad_url_qa_summary_copied", "url_qa_checker", "copy_succeeded"]],
+  ["generateServiceBrief", ["manual_setup_brief_generated", "manual_setup_service", "generated"]],
+  ["copyServiceBrief", ["manual_setup_brief_copied", "manual_setup_service", "copy_succeeded"]],
+  ["downloadServiceBrief", ["manual_setup_brief_downloaded", "manual_setup_service", "download_requested"]],
+  ["completeShopifyChecks", ["shopify_ga4_checklist_completed", "shopify_troubleshooter", "self_report_completed"]],
+  ["copyShopifyChecks", ["shopify_ga4_summary_copied", "shopify_troubleshooter", "copy_succeeded"]],
+  ["downloadShopifyChecks", ["shopify_ga4_summary_downloaded", "shopify_troubleshooter", "download_requested"]]
+]);
+
+document.addEventListener("tool:action-success", event => {
+  const entry = toolActionEvents.get(event.detail?.action);
+  if (!entry) return;
+  const [name, location, result] = entry;
+  sendTrackingEvent(name, { event_location: location, action_result: result });
+});
+
 document.addEventListener("click", event => {
   const target = event.target.closest("a, button, label");
   if (!target) return;
@@ -141,31 +163,6 @@ document.addEventListener("click", event => {
     return;
   }
 
-  if (target.id === "generateBulkUrls") {
-    sendTrackingEvent("bulk_urls_generated", { event_location: "bulk_builder" });
-    return;
-  }
-
-  if (target.id === "copyBulkCsv") {
-    sendTrackingEvent("bulk_csv_copied", { event_location: "bulk_builder" });
-    return;
-  }
-
-  if (target.id === "downloadBulkCsv") {
-    sendTrackingEvent("bulk_csv_downloaded", { event_location: "bulk_builder" });
-    return;
-  }
-
-  if (target.id === "runUrlQa") {
-    sendTrackingEvent("ad_url_qa_checked", { event_location: "url_qa_checker" });
-    return;
-  }
-
-  if (target.id === "copyQaSummary") {
-    sendTrackingEvent("ad_url_qa_summary_copied", { event_location: "url_qa_checker" });
-    return;
-  }
-
   if (target.id === "copyTemplate") {
     sendTrackingEvent("manual_intake_copied", { event_location: "manual_setup_service" });
     return;
@@ -173,21 +170,6 @@ document.addEventListener("click", event => {
 
   if (target.id === "downloadTemplate") {
     sendTrackingEvent("manual_intake_downloaded", { event_location: "manual_setup_service" });
-    return;
-  }
-
-  if (target.id === "generateServiceBrief") {
-    sendTrackingEvent("manual_setup_brief_generated", { event_location: "manual_setup_service" });
-    return;
-  }
-
-  if (target.id === "copyServiceBrief") {
-    sendTrackingEvent("manual_setup_brief_copied", { event_location: "manual_setup_service" });
-    return;
-  }
-
-  if (target.id === "downloadServiceBrief") {
-    sendTrackingEvent("manual_setup_brief_downloaded", { event_location: "manual_setup_service" });
     return;
   }
 
