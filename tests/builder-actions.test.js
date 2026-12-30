@@ -256,14 +256,13 @@ test("migrated tool clicks do not imply success; unrelated click events are reta
   const page = createPage();
   for (const id of [
     "generateBulkUrls", "copyBulkCsv", "downloadBulkCsv", "runUrlQa", "copyQaSummary",
-    "generateServiceBrief", "copyServiceBrief", "downloadServiceBrief"
+    "generateServiceBrief", "copyServiceBrief", "downloadServiceBrief", "copyZhUrl", "copyZhChecklist"
   ]) {
     const target = { id, closest() { return this; }, matches() { return false; } };
     page.document.dispatchEvent({ type: "click", target });
   }
   assert.deepEqual(page.events(), []);
   for (const [id, eventName] of [
-    ["copyZhUrl", "zh_campaign_url_copied"],
     ["copyTemplate", "manual_intake_copied"],
     ["emailServiceBrief", "manual_setup_email_clicked"]
   ]) {

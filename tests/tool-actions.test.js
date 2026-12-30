@@ -39,6 +39,9 @@ function page(route, options = {}) {
     };
   };
   for (const [, id] of html.matchAll(/\bid="([^"]+)"/g)) elements.set(id, element(id));
+  for (const [, id] of html.matchAll(/<button\b[^>]*id="([^"]+)"[^>]*\bdisabled\b/g)) {
+    elements.get(id).disabled = true;
+  }
   for (const [, id, value] of html.matchAll(/<input\b[^>]*id="([^"]+)"[^>]*value="([^"]*)"/g)) {
     elements.get(id).value = value;
   }
@@ -90,7 +93,7 @@ function page(route, options = {}) {
       constructor(type, init) { this.type = type; this.detail = init.detail; }
     }
   });
-  vm.runInContext(helper, context);
+  if (!options.noHelper) vm.runInContext(helper, context);
   if (route === "ad-url-qa-checker") {
     vm.runInContext(fs.readFileSync(path.join(root, route, "checks.js"), "utf8"), context);
   }
@@ -113,6 +116,118 @@ const targets = [
   ["ad-url-qa-checker", "copyQaSummary", "qaStatus", "ad_url_qa_summary_copied"],
   ["manual-url-setup-service", "copyServiceBrief", "briefStatus", "manual_setup_brief_copied"]
 ];
+
+function changeZh(p, id, value) {
+  p.change(id, value);
+  p.elements.get("zhBuilderForm").fire("input");
+}
+
+for (const [id, name] of [
+  ["copyZhUrl", "zh_campaign_url_copied"],
+  ["copyZhChecklist", "zh_ga4_checklist_copied"]
+]) {
+  test(`zh ${id}: invalid URL disables output and cannot copy a blank-link checklist`, async () => {
+    const p = page("zh");
+    for (const input of ["", "https://"]) {
+      changeZh(p, "zhBaseUrl", input);
+      assert.equal(p.elements.get(id).disabled, true);
+      await p.elements.get(id).fire();
+      assert.deepEqual(p.copied, []);
+      assert.deepEqual(p.events(), []);
+      assert.match(p.elements.get("zhStatus").textContent, /有效.*URL/);
+    }
+    changeZh(p, "zhBaseUrl", "https://example.com/p");
+    assert.equal(p.elements.get(id).disabled, false);
+  });
+
+  test(`zh ${id}: success copies the current URL once without input values in analytics`, async () => {
+    const p = page("zh");
+    changeZh(p, "zhBaseUrl", "https://private-destination.example/private-path?variant=123&utm_source=old&utm_source=duplicate#private-fragment");
+    changeZh(p, "zhCampaign", "private-campaign");
+    p.document.dispatchEvent({ type: "click", target: p.elements.get(id) });
+    assert.deepEqual(p.events(), [], "click alone is not a successful copy");
+    await p.elements.get(id).click();
+    assert.equal(p.copied.length, 1);
+    const expected = p.elements.get("zhFinalUrl").textContent;
+    assert.ok(p.copied[0].includes(expected));
+    const result = new URL(expected);
+    assert.deepEqual(result.searchParams.getAll("utm_source"), ["meta"]);
+    assert.equal(result.searchParams.get("variant"), "123");
+    assert.equal(result.hash, "#private-fragment");
+    assert.match(p.elements.get("zhStatus").textContent, /已复制/);
+    assert.deepEqual(p.events().map(event => event.name), [name]);
+    assert.equal(p.events()[0].params.action_result, "copy_succeeded");
+    assert.equal(p.events()[0].params.event_location, "zh_builder");
+    assert.ok(!/private-|variant|example\.com/.test(JSON.stringify(p.events())));
+  });
+
+  for (const options of [
+    { write: async () => { throw new Error("denied"); } },
+    { legacy: true, legacyResult: false },
+    { legacy: true, throwLegacy: true }
+  ]) {
+    test(`zh ${id}: clipboard failure stays retryable and never reports success (${Object.keys(options)})`, async () => {
+      const p = page("zh", options);
+      p.document.dispatchEvent({ type: "click", target: p.elements.get(id) });
+      await p.elements.get(id).click();
+      assert.match(p.elements.get("zhStatus").textContent, /复制失败/);
+      assert.deepEqual(p.events(), []);
+      assert.equal(p.elements.get(id).disabled, false);
+      assert.equal(p.children.size, 0);
+    });
+  }
+
+  test(`zh ${id}: pending copy blocks repeats and cannot overwrite newer invalid input`, async () => {
+    let finish;
+    let calls = 0;
+    const p = page("zh", { write: () => {
+      calls++;
+      return new Promise(resolve => { finish = resolve; });
+    } });
+    const pending = p.elements.get(id).click();
+    assert.equal(p.elements.get(id).disabled, true);
+    await p.elements.get(id).fire();
+    assert.equal(calls, 1);
+    changeZh(p, "zhBaseUrl", "https://");
+    finish();
+    await pending;
+    assert.equal(p.elements.get(id).disabled, true);
+    assert.match(p.elements.get("zhStatus").textContent, /有效.*URL/);
+    assert.equal(p.copied.length, 1);
+    assert.deepEqual(p.events().map(event => event.name), [name]);
+  });
+
+  test(`zh ${id}: legacy copy and absent analytics remain usable`, async () => {
+    const p = page("zh", { legacy: true, noAnalytics: true });
+    await p.elements.get(id).click();
+    assert.match(p.elements.get("zhStatus").textContent, /已复制/);
+    assert.equal(p.children.size, 0);
+    assert.equal(p.elements.get(id).disabled, false);
+    changeZh(p, "zhCampaign", "updated-campaign");
+    assert.ok(!p.elements.get("zhStatus").textContent.includes("已复制"));
+  });
+}
+
+test("zh output controls are initially inactive without JavaScript and use the shared helper", () => {
+  const html = fs.readFileSync(path.join(root, "zh/index.html"), "utf8");
+  assert.match(html, /<script src="\/assets\/tool-actions\.js"><\/script>/);
+  for (const id of ["copyZhUrl", "copyZhChecklist"]) {
+    assert.match(html, new RegExp(`<button\\b[^>]*id="${id}"[^>]*\\bdisabled\\b`));
+  }
+});
+
+test("zh missing shared helper keeps output controls disabled with a recovery message", () => {
+  const p = page("zh", { noHelper: true });
+  assert.ok(p.elements.get("zhFinalUrl").textContent.startsWith("https://"));
+  for (const id of ["copyZhUrl", "copyZhChecklist"]) {
+    assert.equal(p.elements.get(id).disabled, true);
+  }
+  assert.match(p.elements.get("zhStatus").textContent, /加载失败.*刷新/);
+  changeZh(p, "zhCampaign", "updated-campaign");
+  assert.match(p.elements.get("zhFinalUrl").textContent, /updated-campaign/);
+  assert.match(p.elements.get("zhStatus").textContent, /加载失败.*刷新/);
+  assert.deepEqual(p.events(), []);
+});
 
 for (const [route, id, status, name] of targets) {
   test(`${route}: copy succeeds once; payload excludes user content`, async () => {
