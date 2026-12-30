@@ -91,6 +91,9 @@ function page(route, options = {}) {
     }
   });
   vm.runInContext(helper, context);
+  if (route === "ad-url-qa-checker") {
+    vm.runInContext(fs.readFileSync(path.join(root, route, "checks.js"), "utf8"), context);
+  }
   vm.runInContext([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1], context);
   if (!options.noAnalytics) vm.runInContext(analytics, context);
   return {
@@ -191,6 +194,41 @@ test("QA invalid, stale, and malformed-escape inputs cannot reuse old results", 
   assert.equal(p.copied.length, 1);
   assert.equal(p.events().length, 2);
   assert.match(p.copied[0], /Duplicate parameter/);
+});
+
+test("QA blocks conflicting UTM approval and copies only fixed-label private observations", async () => {
+  const p = page("ad-url-qa-checker");
+  const input = "https://private-destination.example/private-path?utm_source=secret-source&utm_source=another&utm_medium=cpc&utm_campaign=secret-campaign&secret-key=qa%40example.com#secret-fragment";
+  p.change("qaUrl", input);
+  await p.elements.get("runUrlQa").click();
+  assert.equal(p.elements.get("qaUrl").value, input, "never rewrite the original");
+  assert.equal(p.elements.get("qaResult").attributes["data-level"], "must_fix");
+  assert.match(p.elements.get("qaFindings").innerHTML, /Duplicate parameter/);
+  await p.elements.get("copyQaSummary").click();
+  for (const secret of ["private-destination", "private-path", "secret-source", "secret-campaign", "secret-key", "qa@example.com", "secret-fragment"]) {
+    assert.ok(!p.copied[0].includes(secret));
+    assert.ok(!JSON.stringify(p.events()).includes(secret));
+    for (const id of ["qaFindings", "qaReviews", "qaAdvice", "qaParameters"]) {
+      assert.ok(!p.elements.get(id).innerHTML.includes(secret));
+    }
+  }
+  assert.match(p.copied[0], /Status: Must fix/);
+  assert.deepEqual(p.events().map(item => item.name), ["ad_url_qa_checked", "ad_url_qa_summary_copied"]);
+});
+
+test("QA pending copy stays invalidated after an edit and cannot be double-submitted", async () => {
+  let resolve;
+  const p = page("ad-url-qa-checker", { write: () => new Promise(done => { resolve = done; }) });
+  const pending = p.elements.get("copyQaSummary").click();
+  await p.elements.get("copyQaSummary").fire();
+  p.change("qaUrl", "https://");
+  resolve();
+  await pending;
+  assert.equal(p.copied.length, 1);
+  assert.equal(p.events().length, 1);
+  assert.equal(p.elements.get("copyQaSummary").disabled, true);
+  assert.match(p.elements.get("qaTitle").textContent, /changed/);
+  assert.equal(p.elements.get("qaParameters").innerHTML, "");
 });
 
 test("pending copy blocks repeats and cannot revive stale output after inputs change", async () => {

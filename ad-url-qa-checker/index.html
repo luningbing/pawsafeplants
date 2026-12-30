@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ad URL QA Checker | UTM and Landing Page Link Check</title>
-  <meta name="description" content="Paste an ad landing page URL and check UTM fields, duplicate parameters, unsafe customer data, and launch QA risks before spending on traffic.">
+  <meta name="description" content="Check campaign links for missing or duplicate UTMs and possible personal data. Get prioritized findings and a private summary, without rewriting your URL.">
   <meta property="og:title" content="Ad URL QA Checker">
-  <meta property="og:description" content="Check whether a campaign landing page URL has readable UTMs, duplicate parameters, or risky customer data before launch.">
+  <meta property="og:description" content="Review must-fix issues, uncertain campaign parameters, and optional improvements. Copy a summary that omits pasted URL values.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="../assets/workflow.png">
   <meta property="og:url" content="https://whichadgotsale.com/ad-url-qa-checker">
@@ -79,26 +79,33 @@
       flex-wrap: wrap;
     }
 
-    .qa-score {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 14px;
+    .qa-result {
+      display: grid;
+      gap: 10px;
       padding: 14px;
-      border: 1px solid #d7e5ff;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--blue);
       border-radius: 8px;
       background: #f4f8ff;
     }
 
-    .qa-score strong {
-      display: block;
-      font-size: 28px;
-      line-height: 1;
-      color: #0f3f85;
-      white-space: nowrap;
+    .qa-result[data-level="must_fix"] {
+      border-left-color: var(--danger);
+      background: #fef2f2;
     }
 
-    .qa-score p {
+    .qa-result[data-level="review"] {
+      border-left-color: #92400e;
+      background: #fffbeb;
+    }
+
+    .qa-result h2 {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1.3;
+    }
+
+    .qa-result p {
       margin: 0;
       color: var(--muted);
       line-height: 1.5;
@@ -113,10 +120,37 @@
       font-size: 14px;
     }
 
+    .qa-list li + li { margin-top: 8px; }
+    .qa-group h3 { margin: 0 0 10px; font-size: 16px; }
+    .qa-group h3 span { font-weight: 500; color: var(--muted); }
+    .qa-fix h3 { color: var(--danger); }
+    .qa-review h3 { color: #92400e; }
+    .qa-table { width: 100%; min-width: 0; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+    .qa-table th, .qa-table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+    .qa-table th:first-child { width: 27%; }
+    .checker-panel, .section, .qa-list { overflow-wrap: anywhere; }
+    .checker-panel .button { max-width: 100%; white-space: normal; padding: 10px 14px; }
+    .qa-meta { color: var(--muted); font-size: 13px; line-height: 1.6; }
+
     @media (max-width: 980px) {
       .checker-grid {
         grid-template-columns: 1fr;
       }
+    }
+
+    @media (max-width: 600px) {
+      .checker-panel { padding: 14px; }
+      .qa-table, .qa-table tbody, .qa-table tr, .qa-table td { display: block; width: 100%; }
+      .qa-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .qa-table tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+      .qa-table td { padding: 4px 0; border: 0; }
+      .qa-table td::before { content: attr(data-label) ": "; font-weight: 750; }
     }
   </style>
   <script type="application/ld+json">
@@ -124,6 +158,8 @@
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       "name": "Ad URL QA Checker",
+      "url": "https://whichadgotsale.com/ad-url-qa-checker",
+      "description": "Browser-based static campaign URL checks with prioritized findings and a summary that omits pasted URL values. Does not fetch destinations or read GA4.",
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web",
       "offers": {
@@ -155,7 +191,8 @@
       <div>
         <p class="eyebrow">Free pre-launch check</p>
         <h1>Ad URL QA Checker</h1>
-        <p class="subhead">Paste a campaign landing page URL and check the basics before spending: UTM coverage, duplicate parameters, unsafe customer data, and GA4 launch-readiness notes.</p>
+        <p class="subhead">Find the campaign-link issues to fix first: missing or duplicate UTMs, possible personal data, and parameters that need a second look. No score, automatic repairs, or tracking certification.</p>
+        <p class="qa-meta">By <a href="../" rel="author">WhichAdGotSale</a> · Page and linked references reviewed <time datetime="2026-12-29">December 29, 2026</time></p>
         <div class="hero-actions">
           <a class="button primary" href="#checker">Check a URL</a>
           <a class="button" href="../#builder">Build a clean URL</a>
@@ -168,57 +205,92 @@
       <div class="checker-panel">
         <div class="field">
           <label for="qaUrl">Ad landing page URL</label>
-          <textarea id="qaUrl" spellcheck="false">https://example.com/products/sample-product?utm_source=meta&utm_medium=paid_social&utm_campaign=spring_sale_travel_bag&utm_content=hero_video</textarea>
-          <p class="field-help">This checker runs in your browser. It does not follow redirects or store your URL.</p>
+          <textarea id="qaUrl" spellcheck="false" maxlength="16000" aria-describedby="qaInputHelp">https://example.com/products/sample-product?utm_source=meta&utm_medium=paid_social&utm_campaign=spring_sale_travel_bag&utm_content=hero_video</textarea>
+          <p class="field-help" id="qaInputHelp">Checked locally, without visiting or rewriting your link. Do not paste credentials or customer data. Reports omit all pasted values; detection of personal data is only a heuristic. Limit: 16,000 characters.</p>
         </div>
         <div class="result-actions">
-          <button class="button primary" id="runUrlQa" type="button">Check URL</button>
-          <button class="button" id="loadQaSample" type="button">Load sample</button>
+          <button class="button primary" id="runUrlQa" type="button" disabled>Check URL</button>
+          <button class="button" id="loadQaSample" type="button" disabled>Load sample</button>
         </div>
         <p class="status-line">Use this before launch, after a short-link tool, or when UTMs are not showing in GA4.</p>
         <p class="status-line" id="qaStatus" role="status" aria-live="polite"></p>
+        <noscript><p>JavaScript is required for the interactive checker. The examples, limits, and official references below remain available.</p></noscript>
       </div>
 
       <div class="checker-panel">
-        <div class="qa-score">
-          <div>
-            <p id="qaTitle">URL QA score</p>
-            <p id="qaNote">Run the check to see launch risks.</p>
-          </div>
-          <strong id="qaScore">0/100</strong>
+        <div class="qa-result" id="qaResult" data-level="review">
+          <h2 id="qaTitle">Check the current URL</h2>
+          <p id="qaNote">Run the check to see prioritized observations, not a tracking guarantee.</p>
         </div>
 
-        <div>
-          <h2 class="section-title">Findings</h2>
+        <div class="qa-group qa-fix">
+          <h3>Must fix <span id="qaFixCount"></span></h3>
           <ul class="qa-list" id="qaFindings"></ul>
         </div>
-
+        <div class="qa-group qa-review">
+          <h3>Needs review <span id="qaReviewCount"></span></h3>
+          <ul class="qa-list" id="qaReviews"></ul>
+        </div>
+        <div class="qa-group">
+          <h3>Optional advice <span id="qaAdviceCount"></span></h3>
+          <ul class="qa-list" id="qaAdvice"></ul>
+        </div>
         <div>
-          <h2 class="section-title">Next steps</h2>
-          <ol class="qa-list" id="qaNextSteps"></ol>
+          <h3 class="section-title">Parameter observations</h3>
+          <p class="field-help">Values are omitted, including when the checker detects no personal data. Suggested edits do not change your original link.</p>
+          <table class="qa-table">
+            <caption class="qa-meta">Campaign fields and next edits — values omitted</caption>
+            <thead><tr><th scope="col">Parameter</th><th scope="col">Observation</th><th scope="col">Suggested edit</th></tr></thead>
+            <tbody id="qaParameters"></tbody>
+          </table>
         </div>
 
         <div class="result-actions">
           <button class="button primary" id="copyQaSummary" type="button" disabled>Copy QA summary</button>
         </div>
+        <p class="field-help">The copied summary excludes destination details, parameter values, fragments, and nonstandard parameter names. This does not certify that the original link is free of personal data.</p>
       </div>
     </section>
 
     <section class="content-grid">
       <div class="stack">
+        <article class="section" id="quick-answers">
+          <h2>Campaign URL checks: quick answers</h2>
+          <h3>Why must I fix duplicate UTM parameters?</h3>
+          <p>A link such as <code>?utm_source=meta&amp;utm_source=google</code> contains competing source labels. In this checker, duplicate UTM fields always require correction, even if their values match. Confirm the intended value with the campaign owner; do not silently choose the first or last.</p>
+          <h3>Does a link with no detected issues prove GA4 works?</h3>
+          <p>No. A static URL check cannot establish that a destination opens, redirects preserve campaign information, consent allows collection, or GA4 receives the visit or purchase. Verify these separately with the <a href="../ga4-realtime-checklist/">GA4 visit checklist</a> and <a href="../shopify-ga4-tracking/">Shopify GA4 troubleshooting guide</a>.</p>
+          <h3>What if the URL contains personal information?</h3>
+          <p>Remove customer information and private fields before using a campaign URL. The checker flags likely personal data, including email-like values, but it will not catch everything. Its summary omits all pasted values and destination details, not just values detected as personal. Review the whole original link privately.</p>
+          <h3>Do auto-tagged Google links always need manual UTMs?</h3>
+          <p>No. Google auto-tagging and manual campaign tagging are different collection paths. A Google click identifier prompts an account and integration review, not an automatic instruction to add or remove parameters. Partial manual tags also need review if they are intended as a fallback. <a href="#official-references">Read the official tagging guidance</a>.</p>
+        </article>
+
         <article class="section">
           <h2>What this checker can catch</h2>
           <ul class="note-list">
             <li>Missing <code>utm_source</code>, <code>utm_medium</code>, or <code>utm_campaign</code>.</li>
-            <li>Repeated UTM keys that can confuse reporting.</li>
-            <li>Private customer data such as email, phone, name, address, or order fields inside URL parameters.</li>
-            <li>Non-HTTPS URLs or values that should be reviewed before launch.</li>
+            <li>Repeated UTM fields and nonstandard key capitalization that need correction.</li>
+            <li>Possible personal data or private fields, using limited pattern checks rather than a complete privacy audit.</li>
+            <li>Non-HTTPS links, unresolved platform macros, malformed encoding, and naming that needs review.</li>
+            <li>Optional creative labels. These do not outweigh a must-fix issue.</li>
           </ul>
         </article>
 
         <article class="section">
           <h2>What it cannot confirm</h2>
           <p>This page does not crawl the destination, follow redirects, inspect checkout, or read your GA4 account. After this static check, click the final URL yourself and confirm the visit in GA4 Realtime.</p>
+          <p>Resolve must-fix issues before clicking a link. A repeated non-UTM field may be an intentional product filter; review it without deleting it automatically. Uppercase campaign values need a naming review, not silent lowercasing.</p>
+        </article>
+
+        <article class="section" id="official-references">
+          <h2>Official references</h2>
+          <ul class="note-list">
+            <li><a href="https://support.google.com/analytics/answer/10917952?hl=en">Google Analytics: campaign URL parameters</a> — core manual fields, case-sensitive values, and the Traffic acquisition report.</li>
+            <li><a href="https://support.google.com/analytics/answer/11242870?hl=en">Google Analytics: manual tagging versus auto-tagging</a> — account integrations and incomplete manual fallbacks.</li>
+            <li><a href="https://support.google.com/analytics/answer/6366371?hl=en">Google Analytics: avoiding personally identifiable information</a> — URLs, page paths, and campaign fields can expose personal information.</li>
+          </ul>
+          <p class="qa-meta">The priority levels are this tool's conservative guidance, not Google certifications. References reviewed December 29, 2026.</p>
         </article>
       </div>
 
@@ -249,6 +321,7 @@
   </main>
 
   <script src="/assets/tool-actions.js"></script>
+  <script src="/ad-url-qa-checker/checks.js"></script>
   <script>
     const qaUrl = document.getElementById("qaUrl");
     const runUrlQa = document.getElementById("runUrlQa");
@@ -256,20 +329,13 @@
     const copyQaSummary = document.getElementById("copyQaSummary");
     const qaTitle = document.getElementById("qaTitle");
     const qaNote = document.getElementById("qaNote");
-    const qaScore = document.getElementById("qaScore");
-    const qaFindings = document.getElementById("qaFindings");
-    const qaNextSteps = document.getElementById("qaNextSteps");
+    const qaResult = document.getElementById("qaResult");
+    const qaParameters = document.getElementById("qaParameters");
     const qaStatus = document.getElementById("qaStatus");
     let checkedInput = null;
     const qaActions = [];
     const refreshQaActions = () => qaActions.forEach(action => action.refresh());
-    let latestQa = {
-      score: 0,
-      title: "URL QA score",
-      note: "Run the check to see launch risks.",
-      findings: ["Paste a campaign landing page URL."],
-      nextSteps: ["Build or paste a URL first."]
-    };
+    let latestQa = window.UrlQa.checkUrl("");
 
     function escapeHtml(value) {
       return String(value)
@@ -284,156 +350,42 @@
       target.innerHTML = items.map(item => `<li>${escapeHtml(item)}</li>`).join("");
     }
 
-    function normalizeUrl(value) {
-      const trimmed = String(value || "").trim();
-      if (!trimmed) return "";
-      if (/^https?:\/\//i.test(trimmed)) return trimmed;
-      return `https://${trimmed}`;
-    }
-
-    function repeatedKeys(search) {
-      const counts = new Map();
-      const query = search.startsWith("?") ? search.slice(1) : search;
-      query.split("&").filter(Boolean).forEach(pair => {
-        const rawKey = pair.split("=")[0] || "";
-        // URLSearchParams safely decodes malformed escapes without throwing.
-        const key = new URLSearchParams(`${rawKey}=`).keys().next().value.toLowerCase();
-        counts.set(key, (counts.get(key) || 0) + 1);
-      });
-      return [...counts].filter(([, count]) => count > 1).map(([key]) => key);
-    }
-
-    function hasRiskyCustomerData(params) {
-      const riskyKeyPattern = /(email|phone|tel|mobile|name|address|order|customer|birthday|zipcode|postal)/i;
-      const emailValuePattern = /.+@.+\..+/;
-      const phoneValuePattern = /\+?\d[\d\s().-]{7,}/;
-      const risks = [];
-
-      params.forEach((value, key) => {
-        if (riskyKeyPattern.test(key)) {
-          risks.push(`Review parameter "${key}" because it may contain customer data.`);
-        } else if (emailValuePattern.test(value)) {
-          risks.push(`Review parameter "${key}" because the value looks like an email.`);
-        } else if (phoneValuePattern.test(value) && key.toLowerCase() !== "utm_campaign") {
-          risks.push(`Review parameter "${key}" because the value looks like a phone or ID.`);
-        }
-      });
-
-      return risks;
-    }
-
     function checkUrl() {
       checkedInput = null;
-      const findings = [];
-      const nextSteps = [];
-      let score = 100;
-      let url;
-
-      try {
-        url = new URL(normalizeUrl(qaUrl.value));
-      } catch (error) {
-        latestQa = {
-          score: 0,
-          title: "Invalid URL",
-          note: "The checker needs a valid domain before it can review parameters.",
-          findings: ["The pasted text is not a valid URL."],
-          nextSteps: ["Paste a full product, collection, or landing page URL."]
-        };
-        renderQa();
-        qaStatus.textContent = "Enter a valid URL, then check it again.";
-        refreshQaActions();
-        return false;
-      }
-
-      const params = url.searchParams;
-      const required = ["utm_source", "utm_medium", "utm_campaign"];
-      required.forEach(key => {
-        if (!params.get(key)) {
-          score -= 18;
-          findings.push(`Missing ${key}.`);
-          nextSteps.push(`Add ${key} before launch.`);
-        }
-      });
-
-      if (url.protocol !== "https:") {
-        score -= 12;
-        findings.push("URL is not HTTPS.");
-        nextSteps.push("Use an HTTPS landing page before paid traffic.");
-      }
-
-      const duplicates = repeatedKeys(url.search);
-      if (duplicates.length) {
-        score -= Math.min(20, duplicates.length * 8);
-        findings.push(`Duplicate parameter keys found: ${duplicates.join(", ")}.`);
-        nextSteps.push("Remove duplicate UTM keys so GA4 receives one clear value per field.");
-      }
-
-      const riskyItems = hasRiskyCustomerData(params);
-      if (riskyItems.length) {
-        score -= Math.min(30, riskyItems.length * 12);
-        findings.push(...riskyItems);
-        nextSteps.push("Remove customer data from URL parameters before launch.");
-      }
-
-      if (!params.get("utm_content")) {
-        score -= 5;
-        findings.push("utm_content is missing. This is optional, but useful for creative comparison.");
-        nextSteps.push("Add utm_content if you want to compare ads or placements later.");
-      }
-
-      if (!findings.length) {
-        findings.push("Core URL checks look clean.");
-      }
-
-      nextSteps.push("Click the final URL yourself and confirm the visit in GA4 Realtime.");
-      nextSteps.push("If a short-link tool is used, check the short link again after it redirects.");
-
-      score = Math.max(0, Math.min(100, score));
-      let title = "Needs cleanup before launch";
-      let note = "Fix the findings before spending on traffic.";
-      if (score >= 90) {
-        title = "Looks clean for a test click";
-        note = "Static checks look good. Still verify the visit in GA4 Realtime.";
-      } else if (score >= 70) {
-        title = "Usable, but check the warnings";
-        note = "The URL can be tested, but a few reporting details need attention.";
-      }
-
-      latestQa = { score, title, note, findings, nextSteps };
-      checkedInput = qaUrl.value;
+      latestQa = window.UrlQa.checkUrl(qaUrl.value);
+      if (latestQa.valid) checkedInput = qaUrl.value;
       renderQa();
-      qaStatus.textContent = "Static check complete. This does not verify redirects, checkout, or GA4.";
+      qaStatus.textContent = latestQa.valid
+        ? "Static check complete. Input unchanged. Resolve findings before testing; GA4 is not verified."
+        : "Enter a valid web URL, then check it again.";
       refreshQaActions();
-      return true;
+      return latestQa.valid;
     }
 
     function renderQa() {
       qaTitle.textContent = latestQa.title;
       qaNote.textContent = latestQa.note;
-      qaScore.textContent = `${latestQa.score}/100`;
-      renderList(qaFindings, latestQa.findings);
-      renderList(qaNextSteps, latestQa.nextSteps);
+      qaResult.setAttribute("data-level", latestQa.level);
+      for (const [level, listId, countId] of [
+        ["must_fix", "qaFindings", "qaFixCount"],
+        ["review", "qaReviews", "qaReviewCount"],
+        ["advice", "qaAdvice", "qaAdviceCount"]
+      ]) {
+        const items = latestQa.findings.filter(item => item.level === level);
+        document.getElementById(countId).textContent = latestQa.valid ? `(${items.length})` : "";
+        renderList(document.getElementById(listId), latestQa.valid
+          ? (items.length ? items.map(item => `${item.message} Next edit: ${item.action}`) : ["None detected by these checks."])
+          : ["Check the current input first."]);
+      }
+      qaParameters.innerHTML = latestQa.parameters.map(row => `<tr>
+        <td data-label="Parameter"><code>${escapeHtml(row.field)}</code></td>
+        <td data-label="Observation">${escapeHtml(row.observation)}</td>
+        <td data-label="Suggested edit">${escapeHtml(row.suggestion)}</td>
+      </tr>`).join("");
     }
 
     function buildQaSummary() {
-      return [
-        "Ad URL QA Summary",
-        "",
-        `Score: ${latestQa.score}/100`,
-        `Status: ${latestQa.title}`,
-        `Note: ${latestQa.note}`,
-        "",
-        "Findings:",
-        ...latestQa.findings.map((item, index) => `${index + 1}. ${item}`),
-        "",
-        "Next steps:",
-        ...latestQa.nextSteps.map((item, index) => `${index + 1}. ${item}`),
-        "",
-        "Safety notes:",
-        "- Do not put customer data in URL parameters.",
-        "- This checker does not follow redirects or read GA4.",
-        "- Confirm the visit in GA4 Realtime before spending."
-      ].join("\n");
+      return window.UrlQa.buildSummary(latestQa);
     }
 
     qaActions.push(window.ToolActions.bind({
@@ -452,10 +404,9 @@
     function invalidateQa() {
       checkedInput = null;
       latestQa = {
-        score: 0, title: "URL changed — check again",
+        valid: false, level: "review", title: "URL changed — check again",
         note: "The previous result no longer applies.",
-        findings: ["Run Check URL for the current input."],
-        nextSteps: ["Check the current URL before copying a summary."]
+        findings: [], parameters: []
       };
       renderQa();
       qaStatus.textContent = "URL changed. Check it again before copying.";
@@ -463,6 +414,7 @@
     }
     qaUrl.addEventListener("input", invalidateQa);
     qaUrl.addEventListener("change", invalidateQa);
+    loadQaSample.disabled = false;
     loadQaSample.addEventListener("click", () => {
       qaUrl.value = "https://example.com/products/sample-product?utm_source=meta&utm_medium=paid_social&utm_campaign=spring_sale_travel_bag&utm_content=hero_video";
       checkUrl();
