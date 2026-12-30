@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Shopify 广告归因怎么做 | 小独立站 GA4 检查</title>
-  <meta name="description" content="给 Shopify 小独立站卖家的广告归因入门：先配广告落地页 UTM 链接，再用 GA4 Realtime 检查来源、活动、素材和购买事件。">
-  <meta property="og:title" content="Shopify 广告归因怎么做">
-  <meta property="og:description" content="不是先买复杂归因系统，而是先把 Shopify 广告落地页链接和 GA4 基础检查做对。">
+  <title>Shopify GA4 中文排查：没有访问、没有购买、来源不对 | WhichAdGotSale</title>
+  <meta name="description" content="按没有访问、没有购买事件、来源不对三种情况排查 Shopify GA4。中文向导汇总你的观察并给出下一步，附连接、购买字段和报表范围说明，不连接账户。">
+  <meta property="og:title" content="Shopify GA4 中文排查向导">
+  <meta property="og:description" content="三条中文排查路径，区分访问、购买事件与归因。结果仅汇总用户观察，不是自动审计；完整说明无需运行脚本即可阅读。">
   <meta property="og:type" content="article">
   <meta property="og:image" content="https://whichadgotsale.com/assets/workflow.png">
   <meta property="og:url" content="https://whichadgotsale.com/zh/shopify-ad-attribution-ga4">
@@ -15,9 +15,24 @@
   <link rel="alternate" hreflang="zh-CN" href="https://whichadgotsale.com/zh/shopify-ad-attribution-ga4">
   <link rel="alternate" hreflang="x-default" href="https://whichadgotsale.com/shopify-ad-attribution-ga4">
   <link rel="stylesheet" href="/assets/guide-pages.css">
+  <link rel="stylesheet" href="/assets/zh-shopify-wizard.css">
   <script defer src="/assets/ga4.js"></script>
+  <script defer src="/shopify-ga4-tracking/checks.js"></script>
+  <script defer src="/assets/zh-shopify-checks.js"></script>
+  <script defer src="/assets/zh-shopify-wizard.js"></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "Shopify GA4 中文排查向导",
+      "url": "https://whichadgotsale.com/zh/shopify-ad-attribution-ga4",
+      "inLanguage": "zh-CN",
+      "dateModified": "2026-12-30",
+      "description": "针对访问缺失、购买事件缺失和来源不对的中文操作说明与用户观察汇总；不连接账户，不是自动审计。"
+    }
+  </script>
 </head>
-<body>
+<body class="zh-shopify-guide">
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/zh">
@@ -37,12 +52,14 @@
     <section class="hero">
       <div>
         <p class="eyebrow">Shopify 小独立站</p>
-        <h1>Shopify 广告归因先别搞复杂，先看 GA4 有没有收到正确链接</h1>
-        <p class="subhead">很多卖家说“Meta 后台有订单，Shopify 有订单，但 GA4 看不清哪个广告来的”。第一步不是上大系统，而是先把广告落地页 URL、UTM 命名和 GA4 Realtime 检查跑通。</p>
+        <h1>Shopify GA4 出了问题？先分清访问、购买和来源</h1>
+        <p class="subhead">看不到访问、看不到购买，和订单来源不对，是不同的排查路径。先按自己看到的情况逐项检查，再决定下一步；本页不会读取你的 Shopify 或 GA4 账户。</p>
         <div class="hero-actions">
-          <a class="button primary" href="/zh#tool">生成 Shopify 广告链接</a>
+          <a class="button primary" href="#troubleshooter">开始中文排查</a>
+          <a class="button" href="/zh#tool">生成 Shopify 广告链接</a>
           <a class="button" href="/manual-url-setup-service#brief-generator" hreflang="en">生成配置需求 brief（英文版）</a>
         </div>
+        <p class="guide-reviewed">内容更新：2026-12-30 · 官方参考见页末 · 独立指南，与平台无隶属关系</p>
       </div>
       <img class="workflow-visual" src="/assets/workflow.png" alt="广告流量进入 Shopify 并在 GA4 中检查">
     </section>
@@ -62,17 +79,105 @@
       </article>
     </section>
 
+    <section class="section zh-shopify-wizard" id="troubleshooter" aria-labelledby="zhShopifyTitle">
+      <h2 id="zhShopifyTitle" tabindex="-1">你遇到哪种情况？</h2>
+      <p>每条路径有 3 项检查。根据自己的实际观察作答，不确定就选“不确定”。结果只汇总你的回答并给出下一步，不证明根因、采集完整或归因正确。</p>
+      <p id="zhShopifyFallback" role="status">交互向导尚未启用，或所需脚本未能加载。可直接阅读下方的完整中文说明；尝试刷新页面恢复向导。不要把此状态当作检查通过。</p>
+      <noscript><p>浏览器未启用 JavaScript，交互向导不可用；下方静态答案与检查步骤仍可阅读。</p></noscript>
+      <div id="zhShopifyApp" hidden>
+        <div id="zhShopifyChooser">
+          <fieldset id="zhShopifyPaths" disabled>
+            <legend>选择当前需要排查的问题</legend>
+            <label><input type="radio" name="zhShopifyPath" value="visits"><span>看不到访问<small>先核对连接、访问条件和分析同意。</small></span></label>
+            <label><input type="radio" name="zhShopifyPath" value="purchase"><span>有访问，但没有购买事件<small>再核对授权测试和 purchase 字段。</small></span></label>
+            <label><input type="radio" name="zhShopifyPath" value="attribution"><span>有购买，但来源不对<small>检查跳转标签及报表的日期和范围。</small></span></label>
+          </fieldset>
+          <button class="button primary" type="button" id="zhShopifyStart" disabled>开始检查</button>
+        </div>
+        <div id="zhShopifyStep" hidden>
+          <p class="zh-shopify-progress" id="zhShopifyProgress"></p>
+          <h3 id="zhShopifyStepHeading" tabindex="-1">当前检查项</h3>
+          <fieldset id="zhShopifyAnswers" aria-describedby="zhShopifyHelp" disabled>
+            <legend id="zhShopifyQuestion"></legend>
+            <label><input type="radio" name="zhShopifyAnswer" value="yes"><span>我已确认</span></label>
+            <label><input type="radio" name="zhShopifyAnswer" value="no"><span>未确认符合</span></label>
+            <label><input type="radio" name="zhShopifyAnswer" value="unsure"><span>不确定</span></label>
+          </fieldset>
+          <p id="zhShopifyHelp"></p>
+          <p><a id="zhShopifyGuide" href="#install">查看相关中文说明</a></p>
+          <div class="zh-shopify-actions">
+            <button class="button primary" type="button" id="zhShopifyNext" disabled>下一项</button>
+            <button class="button" type="button" id="zhShopifyBack">上一项</button>
+          </div>
+        </div>
+        <div id="zhShopifyResult" hidden>
+          <p class="zh-shopify-progress">用户观察汇总，不是自动审计</p>
+          <h3 id="zhShopifyResultHeading" tabindex="-1">下一步检查</h3>
+          <p id="zhShopifyCounts"></p>
+          <div class="zh-shopify-priority"><strong>优先处理</strong><p id="zhShopifyPriority"></p></div>
+          <ol id="zhShopifyItems"></ol>
+          <p>即使全部选“我已确认”，也不证明追踪已修复、没有重复购买事件或最终归因准确。请保留自己的测试证据，不要把凭据、客户资料或订单明细填入本页。</p>
+          <button class="button" type="button" id="zhShopifyReview">回看并修改答案</button>
+        </div>
+        <div class="zh-shopify-actions"><button class="button" type="button" id="zhShopifyReset" hidden>重新开始</button></div>
+      </div>
+      <p>回答仅保存在当前页面内存中，刷新或离开后不保留；本向导不会上传回答、提交服务请求或操作账户。</p>
+    </section>
+
     <section class="content-grid">
       <div class="stack">
+        <article class="section" id="quick-answers">
+          <h2>先看对应的直接答案</h2>
+          <h3>看不到访问</h3>
+          <p>先确认 Shopify 保存的 GA4 目标与正在看的资源、网站数据流一致，再确认店铺能访问以及测试浏览器的分析同意状态；最后观察一次受控访问。未看到事件不能单独证明安装失败。</p>
+          <h3>有访问，但没有购买事件</h3>
+          <p>访问或 <code>begin_checkout</code> 不等于 <code>purchase</code>。使用当前集成支持、且已获授权的测试方式核对购买事件，再私下对照交易标识、币种、商品、数量和金额。</p>
+          <h3>有购买，但来源不对</h3>
+          <p>先核对实际跳转后标签，再在处理后的报表里比较相同日期、时区和获客范围。实时报告和 DebugView 不是最终归因证明，也不能仅凭一个来源不符就认定购买事件丢失。</p>
+        </article>
+
         <article class="section">
           <h2>小卖家最稳的 5 步</h2>
           <ol class="step-list">
             <li>不要先追求“完美归因”，先为每个主要投放渠道生成一条干净 URL。</li>
             <li>Shopify 商品页、集合页、Landing Page 都可以，但先选一个最常用的落地页测试。</li>
             <li>用固定命名：<code>utm_source=meta</code>、<code>utm_medium=paid_social</code>、<code>utm_campaign=summer_sale_xxx</code>。</li>
-            <li>打开 GA4 Realtime，自己点一次最终广告 URL。</li>
-            <li>确认 Realtime 里能看到访问和 campaign，再去看后面的加购、结账、购买事件。</li>
+            <li>在符合分析同意要求的测试浏览器中，点一次最终广告 URL，用实时报告或正确配置的 DebugView 观察访问。</li>
+            <li>单独核对加购、结账和购买事件；来源问题需要再看处理后的同范围报表，不能用实时观察代替最终归因核对。</li>
           </ol>
+        </article>
+
+        <article class="section" id="install">
+          <h2>1. 核对连接的目标，而不是急着再加一个标签</h2>
+          <p>打开 Shopify 已配置的 Google &amp; YouTube 渠道，核对保存的 GA4 目标；再到 Analytics 确认你正在查看对应资源及网站数据流。具体界面以官方设置说明和账户当前状态为准。</p>
+          <p>如果商店已有主题代码、像素或其他集成，先记录现有发送来源。不要为了测试重复安装，也不要在未核对前删除现有配置。连接正确仍不代表购买链路已经通过验证。</p>
+        </article>
+
+        <article class="section" id="qa-traffic">
+          <h2>2. 做一次受控访问，保留分析同意要求</h2>
+          <ol class="step-list">
+            <li>确认店铺可访问，并在需要时通过正常同意流程给予分析同意；不要绕过隐私控制。</li>
+            <li>打开已知测试链接，人工检查实际跳转后的最终地址和标签。本页不会代你访问该链接。</li>
+            <li>实时报告用于观察新近活动；使用 DebugView 时先启用调试模式并选对设备。未获分析同意等设置可能影响调试事件可见性。</li>
+            <li>记录测试时间和观察；把自测与真实访客需求分开。没有事件时依次检查目标、同意状态、浏览器及集成，不要立刻判定根因。</li>
+          </ol>
+        </article>
+
+        <article class="section" id="verify-purchase">
+          <h2>3. 单独核对购买事件和订单</h2>
+          <p><code>begin_checkout</code> 只表示开始结账；不能替代购买事件。先确认当前集成支持所选测试方式，真实付费订单必须另获负责人授权。本向导不会下单，也不保证每种测试方式都会发送 <code>purchase</code>。</p>
+          <ul class="note-list">
+            <li>在自己的系统中核对同一笔已知订单及 <code>transaction_id</code>，不要把订单号或客户资料粘贴到本页。</li>
+            <li>核对 <code>currency</code>、<code>items</code> 中的商品、单价和数量，以及 <code>value</code>。商品金额按单价乘数量汇总，不把单列的 <code>shipping</code>、<code>tax</code> 直接混入商品金额。</li>
+            <li>观察到一次购买不证明所有购买都完整或没有重复；怀疑重复时先盘点发送来源，保留证据，再决定如何调整。</li>
+          </ul>
+        </article>
+
+        <article class="section" id="campaign-reports">
+          <h2>4. 来源不对时，先对齐报表范围</h2>
+          <p>会话来源问题应查看流量获取中的会话维度；首次用户来源与事件归因回答不同问题。不要直接拿这些维度互相对数，也不要把实时报告或 DebugView 当作最终归因结论。</p>
+          <p>等报表完成处理后，核对相同日期、时区和获客范围，并人工确认广告跳转没有丢失标签。Google Ads 自动标记有自己的账户关联和设置要求，不应为了匹配手动标签而盲目增删点击标识。</p>
+          <p><a href="/zh#tool">需要手动 UTM 测试链接时，使用中文链接工具</a>。它只生成和检查文本，不跟随跳转，不验证账户关联或最终归因。</p>
         </article>
 
         <article class="section">
@@ -85,6 +190,18 @@
           </ul>
         </article>
 
+        <article class="section" id="sources">
+          <h2>官方参考与能力边界</h2>
+          <p>以下为官方原文，链接可能显示英文；本页中文说明与交互均不要求你离开中文工具。平台设置可能变化，请以当前账户和官方说明为准。</p>
+          <ul class="note-list">
+            <li><a href="https://help.shopify.com/en/manual/reports-and-analytics/google-analytics/google-analytics-setup" hreflang="en">Shopify：设置 Google Analytics 4（英文原文）</a></li>
+            <li><a href="https://support.google.com/analytics/answer/7201382?hl=en" hreflang="en">Google：使用 DebugView 观察事件（英文原文）</a></li>
+            <li><a href="https://developers.google.com/analytics/devguides/collection/ga4/ecommerce" hreflang="en">Google：电商事件和金额字段（英文原文）</a></li>
+            <li><a href="https://support.google.com/analytics/answer/11080067?hl=en" hreflang="en">Google：流量来源维度与范围（英文原文）</a></li>
+          </ul>
+          <p>本页只提供操作说明和用户观察汇总，不读取账户、不定位已证实根因、不保证归因准确，也不代表平台官方支持。</p>
+        </article>
+
         <article class="section">
           <h2>一条 Shopify 广告链接应该长这样</h2>
           <div class="code-block">https://example.com/products/travel-bag?utm_source=meta&amp;utm_medium=paid_social&amp;utm_campaign=summer_sale_travel_bag&amp;utm_content=ugc_video_angle_01</div>
@@ -93,6 +210,14 @@
       </div>
 
       <aside class="stack">
+        <article class="section">
+          <h2>直接跳到检查步骤</h2>
+          <nav class="guide-contents" aria-label="本页检查步骤">
+            <a href="#quick-answers">三类直接答案</a><a href="#install">连接目标</a>
+            <a href="#qa-traffic">受控访问</a><a href="#verify-purchase">购买字段</a>
+            <a href="#campaign-reports">报表范围</a><a href="#sources">官方参考</a>
+          </nav>
+        </article>
         <article class="section">
           <h2>先别花冤枉钱</h2>
           <div class="mini-callout">
