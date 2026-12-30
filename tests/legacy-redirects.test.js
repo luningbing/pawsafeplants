@@ -26,8 +26,10 @@ test("redirects lead directly to real canonical content, not another redirect or
   assert.equal(sources.size, redirects.length);
   for (const { source, destination } of redirects) {
     assert.ok(!/[()*?:]/.test(source), `no broad pattern should hide unknown 404s: ${source}`);
-    assert.ok(destination.startsWith("/") && !destination.startsWith("//"));
+    // Relative targets keep www traffic on www in production; target the canonical host explicitly.
+    assert.ok(destination.startsWith("https://whichadgotsale.com/"));
     const url = new URL(destination, "https://whichadgotsale.com");
+    assert.equal(url.origin, "https://whichadgotsale.com");
     assert.notEqual(url.pathname, "/", source);
     assert.equal(url.search, "", "leave campaign query parameters to Vercel's pass-through");
     assert.ok(!sources.has(url.pathname), `redirect chain: ${source}`);
@@ -39,7 +41,10 @@ test("redirects lead directly to real canonical content, not another redirect or
 });
 
 test("specific recovery routes preserve language and user intent", () => {
-  const routes = new Map(redirects.map(rule => [rule.source, rule.destination]));
+  const routes = new Map(redirects.map(rule => {
+    const destination = new URL(rule.destination);
+    return [rule.source, destination.pathname + destination.hash];
+  }));
   assert.equal(routes.get("/zh/meta-clicks-no-ga4-session"), "/zh/meta-ads-utm-ga4");
   assert.equal(routes.get("/google-ads-gclid-vs-utm-ga4"), "/google-ads-utm-not-showing-in-ga4#gclid-vs-utm");
   assert.equal(routes.get("/shopify-checkout-source-direct"), "/shopify-ga4-tracking#checkout");
