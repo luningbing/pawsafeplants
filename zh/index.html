@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>跨境自建站广告归因链接工具 | WhichAdGotSale</title>
-  <meta name="description" content="给中国跨境自建站卖家的免费广告归因链接配置工具。生成 Meta、TikTok、Google Ads 等投放落地页 URL，用 GA4 Realtime 先验证流量来源、活动和素材。">
+  <meta name="description" content="给跨境自建站卖家的免费中文广告链接工具。生成 Meta、TikTok、Google Ads 投放 URL，同页检查重复 UTM、疑似敏感信息和宏参，再按步骤验证 GA4。">
   <meta property="og:title" content="跨境自建站广告归因链接工具">
-  <meta property="og:description" content="生成广告投放落地页 URL，配置 UTM 参数，用 GA4 Realtime 检查哪个渠道、活动和素材带来访问。">
+  <meta property="og:description" content="生成广告投放 URL，同页查看中文投放前检查与原链接提醒，再按步骤验证 GA4。链接只在浏览器内处理。">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://whichadgotsale.com/assets/workflow.png">
   <meta property="og:url" content="https://whichadgotsale.com/zh">
@@ -94,6 +94,29 @@
       font-size: 14px;
     }
 
+    .zh-qa {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid #d7e0eb;
+      overflow-wrap: anywhere;
+    }
+
+    .zh-qa h3, .zh-qa h4 { margin: 0 0 8px; }
+    .zh-qa h3 { font-size: 18px; }
+    .zh-qa h4 { font-size: 14px; }
+    .zh-qa-state { font-weight: 700; line-height: 1.6; }
+    .zh-qa-state[data-state="must_fix"],
+    .zh-qa-state[data-state="invalid"] { color: #9f2727; }
+    .zh-qa-state[data-state="review"],
+    .zh-qa-state[data-state="unavailable"] { color: #80510d; }
+    .zh-qa-group { margin-top: 16px; }
+    .zh-qa-list { margin: 8px 0 0; padding-left: 20px; }
+    .zh-qa-list li { margin: 8px 0; line-height: 1.65; font-size: 14px; }
+    .zh-qa-steps { margin-top: 20px; }
+    .zh-qa-steps ol { padding-left: 20px; line-height: 1.7; font-size: 14px; }
+    .zh-qa-steps li + li { margin-top: 6px; }
+    .zh-qa-faq h3 { margin-top: 22px; font-size: 17px; }
+
     @media (max-width: 980px) {
       .tool-panel {
         grid-template-columns: 1fr;
@@ -113,6 +136,7 @@
       "name": "WhichAdGotSale 跨境自建站广告归因链接工具",
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web",
+      "description": "在浏览器内生成广告落地页链接，并用中文显示静态参数检查和 GA4 人工验证步骤；不连接广告账户或 GA4。",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -253,6 +277,38 @@
         <p class="status-line" id="zhStatus" aria-live="polite"></p>
         <noscript><p>生成和复制链接需要启用 JavaScript。</p></noscript>
         <p class="zh-note">默认使用静态 UTM，适合新手。Meta、TikTok、Google Ads 的动态宏参可以后续加，但要先在广告账户里确认格式。</p>
+
+        <section class="zh-qa" aria-labelledby="zhQaHeading">
+          <h3 id="zhQaHeading">投放前检查</h3>
+          <p class="zh-qa-state" id="zhQaState" data-state="unavailable" role="status" aria-live="polite">启用 JavaScript 后，生成链接时会自动检查。</p>
+          <p class="zh-note">只在浏览器内检查链接文本，不上传输入、不访问目标网站，也不连接 GA4。未发现问题不等于追踪成功。</p>
+          <div id="zhQaMustFixGroup" class="zh-qa-group" hidden>
+            <h4>生成链接：必改项</h4>
+            <ul id="zhQaMustFix" class="zh-qa-list"></ul>
+          </div>
+          <div id="zhQaReviewGroup" class="zh-qa-group" hidden>
+            <h4>生成链接：需复核</h4>
+            <ul id="zhQaReview" class="zh-qa-list"></ul>
+          </div>
+          <div id="zhQaAdviceGroup" class="zh-qa-group" hidden>
+            <h4>生成链接：可选建议</h4>
+            <ul id="zhQaAdvice" class="zh-qa-list"></ul>
+          </div>
+          <div id="zhQaOriginalGroup" class="zh-qa-group" hidden>
+            <h4>原链接提醒</h4>
+            <p class="zh-note">以下只针对输入的原链接。生成器可能已替换其中的标签，请确认生成结果符合本次广告设置；原输入不会被改写。</p>
+            <ul id="zhQaOriginal" class="zh-qa-list"></ul>
+          </div>
+        </section>
+        <section class="zh-qa-steps" aria-labelledby="zhVerifyHeading">
+          <h3 id="zhVerifyHeading">接下来：自己验证 GA4</h3>
+          <ol>
+            <li>先处理必改项并复核提醒，再测试生成链接。</li>
+            <li>确认目标页能打开，检查跳转后的地址是否保留预期参数。</li>
+            <li>在自己的 GA4 中确认访问与预期活动标签；购买事件要另外验证。</li>
+          </ol>
+          <a class="guide-link" href="/zh/shopify-ad-attribution-ga4">查看中文 GA4 验证指南</a>
+        </section>
       </aside>
     </section>
 
@@ -304,6 +360,18 @@
       </aside>
     </section>
 
+    <section class="section zh-qa-faq" aria-labelledby="zhQaFaqHeading">
+      <h2 id="zhQaFaqHeading">关于投放前链接检查</h2>
+      <h3>这个工具检查什么？</h3>
+      <p>检查手动标记链接的必要 UTM 是否缺失或为空、参数是否重复、是否有疑似敏感信息，以及宏参、编码和命名是否需要复核。素材标签属于可选建议，不会因为没填就判定链接有必改项。</p>
+      <h3>为什么原链接有提醒，生成链接却没有同样的问题？</h3>
+      <p>生成器会按所选渠道和表单内容替换部分 UTM，例如重复的标准小写来源标签。检查会保留“原链接提醒”，方便你核对变化，不会默默把原链接当成没有问题。</p>
+      <h3>没有发现问题，就代表 GA4 能收到访问和订单吗？</h3>
+      <p>不是。这里只检查链接文本，不探测页面、跳转、同意设置或 GA4 接收情况。你仍需亲自打开链接并核对 GA4；看到访问也不代表购买事件已正常记录。</p>
+      <h3>输入的链接会上传吗？</h3>
+      <p>链接生成与检查都在当前浏览器内完成，不把输入链接或检查内容发送到统计事件。检查区只显示固定问题说明，不回显参数值；上方生成结果和你主动复制的清单仍包含链接，分享前请自行确认其中没有私密信息。</p>
+    </section>
+
     <section class="cta" aria-label="下一步">
       <div>
         <h2>先生成一条链接，再看 GA4 有没有收到</h2>
@@ -318,6 +386,8 @@
   </main>
 
   <script src="/assets/tool-actions.js"></script>
+  <script src="/ad-url-qa-checker/checks.js"></script>
+  <script src="/assets/zh-url-qa.js"></script>
   <script>
     const zhPresets = {
       meta: ["meta", "paid_social"],
@@ -355,7 +425,31 @@
 
     function normalizeUrl(value) {
       if (/^https?:\/\//i.test(value)) return value;
+      const hostPort = /^(?:localhost|[a-z0-9-]+(?:\.[a-z0-9-]+)+):\d+(?:[/?#]|$)/i.test(value);
+      if (/^[a-z][a-z0-9+.-]*:/i.test(value) && !hostPort) throw new Error("Unsupported URL protocol");
       return `https://${value}`;
+    }
+
+    function refreshZhQa() {
+      const result = window.ZhUrlQa ? window.ZhUrlQa.review(zhValue("zhBaseUrl"), zhCurrentUrl) : {
+        state: "unavailable",
+        title: "暂时无法检查：检查工具未加载，请刷新后重试。",
+        groups: { must_fix: [], review: [], advice: [], original: [] }
+      };
+      const status = document.getElementById("zhQaState");
+      status.textContent = result.title;
+      status.setAttribute("data-state", result.state);
+      for (const [group, suffix] of [["must_fix", "MustFix"], ["review", "Review"], ["advice", "Advice"], ["original", "Original"]]) {
+        const items = result.groups[group];
+        document.getElementById(`zhQa${suffix}Group`).hidden = items.length === 0;
+        const list = document.getElementById(`zhQa${suffix}`);
+        list.replaceChildren();
+        for (const item of items) {
+          const row = document.createElement("li");
+          row.textContent = `${item.message} 下一步：${item.action}`;
+          list.appendChild(row);
+        }
+      }
     }
 
     function buildZhUrl() {
@@ -369,6 +463,7 @@
       } catch (error) {
         zhFinalUrl.textContent = "请输入有效 URL，例如 https://example.com/products/sample-product";
         zhStatus.textContent = "请输入有效 URL 后再复制。";
+        refreshZhQa();
         zhCopyActions.forEach(action => action.refresh());
         return "";
       }
@@ -388,6 +483,7 @@
       url.search = params.toString();
       zhCurrentUrl = url.toString();
       zhFinalUrl.textContent = zhCurrentUrl;
+      refreshZhQa();
       zhCopyActions.forEach(action => action.refresh());
       return zhCurrentUrl;
     }
@@ -447,6 +543,7 @@
 
     zhForm.addEventListener("input", buildZhUrl);
     zhForm.addEventListener("change", buildZhUrl);
+    zhForm.addEventListener("submit", event => event.preventDefault());
     buildZhUrl();
   </script>
 </body>

@@ -21,10 +21,12 @@ function page(route, options = {}) {
     const handlers = new Map();
     return {
       id, value: "", textContent: "", innerHTML: "", disabled: false, hidden: false,
-      style: {}, dataset: {}, attributes: {},
+      style: {}, dataset: {}, attributes: {}, childNodes: [],
       setAttribute(key, value) { this.attributes[key] = value; },
       removeAttribute(key) { delete this.attributes[key]; },
-      select() {}, focus() {},
+      replaceChildren(...nodes) { this.childNodes = nodes; },
+      appendChild(node) { this.childNodes.push(node); },
+      select() {}, focus() {}, scrollIntoView() {},
       remove() { children.delete(this); },
       closest(selector) { return selector === "section" ? null : this; },
       matches() { return false; },
@@ -96,6 +98,15 @@ function page(route, options = {}) {
   if (!options.noHelper) vm.runInContext(helper, context);
   if (route === "ad-url-qa-checker") {
     vm.runInContext(fs.readFileSync(path.join(root, route, "checks.js"), "utf8"), context);
+  }
+  if (route === "zh") {
+    if (!options.noQaEngine) {
+      vm.runInContext(fs.readFileSync(path.join(root, "ad-url-qa-checker/checks.js"), "utf8"), context);
+    }
+    if (options.qaThrows) window.UrlQa = { checkUrl() { throw new Error("unavailable"); } };
+    if (!options.noZhQa) {
+      vm.runInContext(fs.readFileSync(path.join(root, "assets/zh-url-qa.js"), "utf8"), context);
+    }
   }
   vm.runInContext([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1], context);
   if (!options.noAnalytics) vm.runInContext(analytics, context);
@@ -228,6 +239,64 @@ test("zh missing shared helper keeps output controls disabled with a recovery me
   assert.match(p.elements.get("zhStatus").textContent, /加载失败.*刷新/);
   assert.deepEqual(p.events(), []);
 });
+
+test("zh renders local checks in place and automatic updates do not count as usage", () => {
+  const p = page("zh");
+  assert.equal(p.elements.get("zhQaState").attributes["data-state"], "none");
+  assert.match(p.elements.get("zhQaState").textContent, /仍需验证 GA4/);
+  changeZh(p, "zhBaseUrl", "https://private.example/p?utm_source=old&utm_source=duplicate#detail");
+  assert.equal(p.elements.get("zhQaState").attributes["data-state"], "review");
+  assert.equal(p.elements.get("zhQaOriginalGroup").hidden, false);
+  assert.match(p.elements.get("zhQaOriginal").childNodes[0].textContent, /出现了多次/);
+  assert.equal(p.elements.get("zhQaMustFixGroup").hidden, true);
+  assert.equal(p.elements.get("zhBaseUrl").value, "https://private.example/p?utm_source=old&utm_source=duplicate#detail");
+  assert.deepEqual(p.events(), []);
+});
+
+test("zh discards all old findings as the input changes or becomes invalid", () => {
+  const p = page("zh");
+  changeZh(p, "zhBaseUrl", "https://example.com/p?email=qa%40example.com");
+  assert.equal(p.elements.get("zhQaState").attributes["data-state"], "must_fix");
+  assert.match(p.elements.get("zhQaMustFix").childNodes[0].textContent, /疑似个人信息/);
+  changeZh(p, "zhBaseUrl", "https://example.com/clean");
+  assert.equal(p.elements.get("zhQaState").attributes["data-state"], "none");
+  assert.equal(p.elements.get("zhQaMustFix").childNodes.length, 0);
+  for (const input of ["", "https://", "ftp://example.com/p", "mailto:qa@example.com"]) {
+    changeZh(p, "zhBaseUrl", input);
+    assert.equal(p.elements.get("zhQaState").attributes["data-state"], "invalid");
+    for (const suffix of ["MustFix", "Review", "Advice", "Original"]) {
+      assert.equal(p.elements.get(`zhQa${suffix}Group`).hidden, true);
+      assert.equal(p.elements.get(`zhQa${suffix}`).childNodes.length, 0);
+    }
+    assert.equal(p.elements.get("copyZhUrl").disabled, true);
+  }
+});
+
+test("zh finding text and event payloads do not echo any private input values", async () => {
+  const p = page("zh");
+  changeZh(p, "zhBaseUrl", "https://private-destination.example/private-path?private-param=qa%40example.com#private-fragment");
+  const content = ["zhQaState", "zhQaMustFix", "zhQaReview", "zhQaAdvice", "zhQaOriginal"]
+    .map(id => p.elements.get(id).textContent + p.elements.get(id).childNodes.map(node => node.textContent).join("\n")).join("\n");
+  for (const secret of ["private-destination", "private-path", "private-param", "private-fragment", "qa@example.com"]) {
+    assert.ok(!content.includes(secret), secret);
+  }
+  await p.elements.get("copyZhUrl").click();
+  assert.equal(p.events().length, 1);
+  assert.ok(!JSON.stringify(p.events()).includes("private-"));
+});
+
+for (const options of [{ noQaEngine: true }, { noZhQa: true }, { qaThrows: true }]) {
+  test(`zh check failure preserves generation and copying without claiming success (${Object.keys(options)})`, async () => {
+    const p = page("zh", options);
+    assert.equal(p.elements.get("zhQaState").attributes["data-state"], "unavailable");
+    assert.match(p.elements.get("zhQaState").textContent, /无法检查/);
+    changeZh(p, "zhCampaign", "new-campaign");
+    assert.ok(p.elements.get("zhFinalUrl").textContent.includes("new-campaign"));
+    await p.elements.get("copyZhUrl").click();
+    assert.equal(p.copied.length, 1);
+    assert.equal(p.events()[0].name, "zh_campaign_url_copied");
+  });
+}
 
 for (const [route, id, status, name] of targets) {
   test(`${route}: copy succeeds once; payload excludes user content`, async () => {
