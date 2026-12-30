@@ -1,7 +1,7 @@
 # WhichAdGotSale
 
 Website: https://whichadgotsale.com/
-Chinese page: https://whichadgotsale.com/zh/
+Chinese page: https://whichadgotsale.com/zh
 Overview review date: 2026-09-21
 Shopify GA4 and URL-tool section updated: 2026-12-29
 
@@ -80,7 +80,7 @@ Primary pages:
 
 - Home tool: https://whichadgotsale.com/
 - Shopify GA4 setup and guided troubleshooting: https://whichadgotsale.com/shopify-ga4-tracking
-- Chinese ad attribution URL tool: https://whichadgotsale.com/zh/
+- Chinese ad attribution URL tool: https://whichadgotsale.com/zh
 - TikTok Shop seller tools hub: https://whichadgotsale.com/tiktok-shop-seller-tools/
 - TikTok Shop US profit planner: https://whichadgotsale.com/tiktok-shop-profit-planner/
 - TikTok Shop creator commission calculator: https://whichadgotsale.com/tiktok-shop-creator-commission-calculator/
@@ -89,9 +89,9 @@ Primary pages:
 - TikTok Shop commission-only vs flat-fee creator deals: https://whichadgotsale.com/tiktok-shop-commission-only-vs-flat-fee/
 - TikTok Shop fee calculator: https://whichadgotsale.com/tiktok-shop-fee-calculator/
 - TikTok Shop payout mismatch checklist: https://whichadgotsale.com/tiktok-shop-payout-doesnt-match-orders/
-- Chinese Shopify ad attribution guide: https://whichadgotsale.com/zh/shopify-ad-attribution-ga4/
-- Chinese Meta Ads UTM to GA4 guide: https://whichadgotsale.com/zh/meta-ads-utm-ga4/
-- Chinese TikTok ad URL to GA4 guide: https://whichadgotsale.com/zh/tiktok-ad-url-ga4/
+- Chinese Shopify ad attribution guide: https://whichadgotsale.com/zh/shopify-ad-attribution-ga4
+- Chinese Meta Ads UTM to GA4 guide: https://whichadgotsale.com/zh/meta-ads-utm-ga4
+- Chinese TikTok ad URL to GA4 guide: https://whichadgotsale.com/zh/tiktok-ad-url-ga4
 - Bulk URL builder: https://whichadgotsale.com/bulk-utm-builder/
 - Ad URL QA checker: https://whichadgotsale.com/ad-url-qa-checker/
 - GA4 Realtime checklist: https://whichadgotsale.com/ga4-realtime-checklist/
