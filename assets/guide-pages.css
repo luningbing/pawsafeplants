@@ -42,6 +42,10 @@ code {
   font-size: 0.95em;
 }
 
+html[lang="zh-CN"] code {
+  overflow-wrap: anywhere;
+}
+
 .topbar {
   position: sticky;
   top: 0;
