@@ -5,6 +5,27 @@
   "outputDirectory": ".",
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    { "source": "/bulk-final-url-generator", "destination": "/bulk-utm-builder#bulk-tool", "permanent": true },
+    { "source": "/csv-to-utm-links", "destination": "/bulk-utm-builder#bulk-tool", "permanent": true },
+    { "source": "/import-url-list-to-utm", "destination": "/bulk-utm-builder#bulk-tool", "permanent": true },
+    { "source": "/meta-ads-bulk-utm-generator", "destination": "/bulk-utm-builder#bulk-tool", "permanent": true },
+    { "source": "/shopify-bulk-utm-builder", "destination": "/bulk-utm-builder#bulk-tool", "permanent": true },
+    { "source": "/google-ads-bulk-final-url-builder", "destination": "/bulk-utm-builder#bulk-tool", "permanent": true },
+    { "source": "/google-ads-clicks-no-ga4-session", "destination": "/google-ads-utm-not-showing-in-ga4", "permanent": true },
+    { "source": "/google-ads-gclid-vs-utm-ga4", "destination": "/google-ads-utm-not-showing-in-ga4#gclid-vs-utm", "permanent": true },
+    { "source": "/meta-ads-clicks-no-ga4-session", "destination": "/facebook-ads-utm-not-showing-in-ga4", "permanent": true },
+    { "source": "/meta-clicks-no-ga4-session", "destination": "/facebook-ads-utm-not-showing-in-ga4", "permanent": true },
+    { "source": "/zh/meta-clicks-no-ga4-session", "destination": "/zh/meta-ads-utm-ga4", "permanent": true },
+    { "source": "/tiktok-redirect-loses-utm", "destination": "/tiktok-ad-url-tracking-ga4", "permanent": true },
+    { "source": "/ga4-utm-tracking-audit", "destination": "/campaign-url-qa-checklist", "permanent": true },
+    { "source": "/meta-ads-url-parameters", "destination": "/meta-ads-url-parameters-ga4", "permanent": true },
+    { "source": "/meta-ads-utm-ga4", "destination": "/meta-ads-url-parameters-ga4", "permanent": true },
+    { "source": "/shopify-order-utm-campaign-missing", "destination": "/shopify-ad-attribution-ga4", "permanent": true },
+    { "source": "/ga4-realtime-no-campaign", "destination": "/ga4-realtime-checklist", "permanent": true },
+    { "source": "/google-ads-final-url-suffix", "destination": "/google-ads-final-url-suffix-guide", "permanent": true },
+    { "source": "/shopify-checkout-source-direct", "destination": "/shopify-ga4-tracking#checkout", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/(.*)",

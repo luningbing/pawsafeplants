@@ -8,11 +8,13 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const guide = read("shopify-ga4-tracking/index.html");
 const canonical = "https://whichadgotsale.com/shopify-ga4-tracking";
 
-test("three troubleshooting answers are in initial HTML, not dependent on the wizard", () => {
+test("five setup and troubleshooting answers are in initial HTML, not dependent on the wizard", () => {
   const quick = guide.match(/<article\b[^>]*id="quick-answers"[^>]*>([\s\S]*?)<\/article>/)?.[1];
   assert.ok(quick, "a standalone answer block must exist in the source response");
   assert.ok(!/\bhidden\b|<script\b/i.test(quick));
   for (const question of [
+    "How do I set up GA4 ecommerce tracking on Shopify?",
+    "How do I check Shopify checkout tracking in GA4?",
     "Why are Shopify visits missing from GA4?",
     "Why does GA4 show Shopify visits but no purchases?",
     "Why do Shopify purchases show the wrong campaign source?"
@@ -37,14 +39,18 @@ test("article provenance is honest, visible, and consistent with its structured 
   assert.ok(guide.includes('rel="author">WhichAdGotSale</a>'));
   assert.ok(guide.includes(`src="../${new URL(article.image).pathname.slice(1)}"`));
   assert.ok(!article.aggregateRating && !article.review && !article.datePublished);
-  assert.ok(guide.includes("Setup references checked September 30, 2026"), "do not imply a fresh full technical audit");
+  assert.ok(guide.includes("Official references checked December 30, 2026"));
+  assert.ok(guide.includes("This is a documentation review, not a live-store audit."));
 });
 
 test("AI navigation summary describes the current guide and keeps its review scope explicit", () => {
   const text = read("llms.txt");
   assert.ok(text.includes(`Shopify GA4 setup and guided troubleshooting: ${canonical}`));
   assert.ok(text.includes("Overview review date: 2026-09-21"));
-  assert.ok(text.includes("Shopify GA4 and URL-tool section updated: 2026-12-29"));
+  assert.ok(text.includes("Shopify GA4 and URL-tool section updated: 2026-12-30"));
+  assert.ok(text.includes(`${canonical}#checkout`));
+  assert.ok(text.includes("google-ads-utm-not-showing-in-ga4#gclid-vs-utm"));
+  assert.match(text, /five quick answers/);
   assert.match(text, /user-reported observations, not an automatic audit/);
   assert.match(text, /does not connect to Shopify or GA4 accounts/);
   assert.match(text, /does not submit a service request/);
@@ -78,11 +84,15 @@ test("the guide has crawlable entrances from the homepage and Shopify URL guide"
 
 test("modified guide URLs have unique canonical sitemap entries with the actual edit date", () => {
   const sitemap = read("sitemap.xml");
-  for (const route of ["shopify-ga4-tracking", "shopify-utm-builder"]) {
+  for (const [route, date] of [
+    ["shopify-ga4-tracking", "2026-12-30"],
+    ["google-ads-utm-not-showing-in-ga4", "2026-12-30"],
+    ["shopify-utm-builder", "2026-12-29"]
+  ]) {
     const loc = `https://whichadgotsale.com/${route}`;
     const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)]
       .filter(match => match[1].includes(`<loc>${loc}</loc>`));
     assert.equal(entries.length, 1, loc);
-    assert.ok(entries[0][1].includes("<lastmod>2026-12-29</lastmod>"));
+    assert.ok(entries[0][1].includes(`<lastmod>${date}</lastmod>`));
   }
 });

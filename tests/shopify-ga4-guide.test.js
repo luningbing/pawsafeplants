@@ -88,7 +88,28 @@ test("next steps distinguish the free tool from the scoped manual service", () =
   assert.ok(cta.includes("USD 99"));
   assert.ok(cta.includes("one store, one landing-page flow, and one to two channels"));
   assert.ok(cta.includes("does not install or repair purchase tracking"));
-  // Updating entry points must not imply a fresh review of the technical guidance.
-  assert.ok(html.includes("Setup references checked September 30, 2026"));
-  assert.ok(html.includes("were checked against these references on September 30, 2026"));
+  // The documentation review date must remain distinct from live-store validation.
+  assert.ok(html.includes("Official references checked December 30, 2026"));
+  assert.ok(html.includes("were checked on December 30, 2026"));
+});
+
+test("deduplication guidance does not retain the outdated app-stream exclusion", () => {
+  const duplicates = html.match(/<article\b[^>]*id="duplicates"[^>]*>([\s\S]*?)<\/article>/)[1];
+  assert.match(duplicates, /Firebase SDK/);
+  assert.doesNotMatch(duplicates, /not app streams/);
+  assert.match(duplicates, /Empty or reused IDs can also undercount/);
+});
+
+test("checkout search intent has a crawlable answer and an order-level verification path", () => {
+  const quick = html.match(/<article\b[^>]*id="quick-answers"[^>]*>([\s\S]*?)<\/article>/)[1];
+  assert.ok(quick.includes("How do I set up GA4 ecommerce tracking on Shopify?"));
+  assert.ok(quick.includes("How do I check Shopify checkout tracking in GA4?"));
+  const checkout = html.match(/<article\b[^>]*id="checkout"[^>]*>([\s\S]*?)<\/article>/)?.[1];
+  assert.ok(checkout);
+  for (const term of ["begin_checkout", "purchase", "transaction_id", "currency", "items", "href=\"#campaign-reports\""]) {
+    assert.ok(checkout.includes(term), `checkout section missing ${term}`);
+  }
+  assert.match(checkout, /not a completed order/);
+  assert.match(checkout, /Do not add UTMs to internal checkout links/);
+  assert.ok(html.includes('href="#checkout">Check Shopify checkout</a>'));
 });

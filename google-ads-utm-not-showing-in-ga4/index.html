@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Google Ads UTM Not Showing in GA4 | Final URL Suffix Checklist</title>
-  <meta name="description" content="Troubleshoot Google Ads UTM parameters and final URL suffix settings when campaign values are missing or wrong in GA4.">
+  <meta name="description" content="Troubleshoot missing Google Ads campaign data in GA4: compare GCLID auto-tagging with manual UTMs, then check redirects and final URL suffix settings.">
   <meta property="og:title" content="Google Ads UTM Not Showing in GA4">
   <meta property="og:description" content="A beginner-safe checklist for Google Ads landing page URLs, final URL suffixes, ValueTrack, and GA4 Realtime checks.">
   <meta property="og:type" content="website">
@@ -12,6 +12,7 @@
   <meta property="og:url" content="https://whichadgotsale.com/google-ads-utm-not-showing-in-ga4">
   <link rel="canonical" href="https://whichadgotsale.com/google-ads-utm-not-showing-in-ga4">
   <link rel="stylesheet" href="../assets/guide-pages.css">
+  <link rel="stylesheet" href="/google-ads-utm-not-showing-in-ga4/guide.css">
   <script defer src="../assets/ga4.js"></script>
 </head>
 <body>
@@ -60,6 +61,18 @@
 
     <section class="content-grid">
       <div class="stack">
+        <article class="section" id="gclid-vs-utm">
+          <h2>GCLID vs. UTM in GA4: check auto-tagging first</h2>
+          <p>GCLID is a Google Ads click identifier added by auto-tagging. UTM parameters are manual campaign labels. A missing manual UTM value does not, by itself, prove Google Ads tracking failed.</p>
+          <p>When manual tagging and auto-tagging are used together, Google's documentation says traffic-classification dimensions use the auto-tagged values. Manual <code>utm_content</code> and <code>utm_term</code> populate Manual Ad Content and Manual Term. Do not expect every report dimension to match a manually written campaign label.</p>
+          <ol class="step-list">
+            <li>Check auto-tagging and the intended Google Ads–GA4 account link. Do not disable auto-tagging just to make a UTM label appear.</li>
+            <li>Inspect the real landing address after redirects. Check that redirects preserve the click identifier and any intended campaign parameters.</li>
+            <li>Compare the same dates and the appropriate session or manual campaign dimensions. A static UTM test checks manual labels; it does not validate Google Ads auto-tagging or conversion attribution.</li>
+          </ol>
+          <p class="guide-note">References checked December 30, 2026: <a href="https://support.google.com/analytics/answer/10723328">Google: Benefits of Google Ads auto-tagging</a> and <a href="https://support.google.com/analytics/answer/11242870?hl=en">traffic-source dimensions, manual tagging, and auto-tagging</a>. Verify your own account and click path.</p>
+        </article>
+
         <article class="section">
           <h2>Clean starter URL</h2>
           <p>Use this shape before adding keyword, device, match type, or creative placeholders.</p>

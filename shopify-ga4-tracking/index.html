@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Shopify GA4 Ecommerce Tracking Setup &amp; Purchase Checks | WhichAdGotSale</title>
-  <meta name="description" content="Work through guided Shopify GA4 checks for missing visits, missing purchases, or wrong sources. Get a local next-step summary, plus setup and purchase verification guidance.">
+  <meta name="description" content="Set up Shopify GA4 ecommerce tracking, check begin_checkout versus purchase, and verify order IDs, currency, items, and campaign sources with a guided checklist.">
   <meta property="og:title" content="Shopify GA4 Ecommerce Tracking Setup">
-  <meta property="og:description" content="Choose your Shopify GA4 problem, work through three guided checks, and copy a next-step summary. No account connection or automatic audit.">
+  <meta property="og:description" content="Check Shopify GA4 setup, checkout events, purchase parameters, and campaign sources. Use the guided checklist without connecting an account.">
   <meta property="og:type" content="article">
   <meta property="og:image" content="https://whichadgotsale.com/assets/workflow.png">
   <meta property="og:url" content="https://whichadgotsale.com/shopify-ga4-tracking">
@@ -24,14 +24,14 @@
     "@id": "https://whichadgotsale.com/shopify-ga4-tracking#article",
     "url": "https://whichadgotsale.com/shopify-ga4-tracking",
     "headline": "Shopify GA4 Ecommerce Tracking Setup",
-    "description": "Set up Shopify GA4, verify a purchase, and work through guided checks for missing visits, missing purchases, or campaign-source issues.",
+    "description": "Set up Shopify GA4 ecommerce tracking, distinguish checkout from purchase, and verify order parameters and campaign sources with guided checks.",
     "image": "https://whichadgotsale.com/assets/workflow.png",
     "author": {
       "@type": "Organization",
       "name": "WhichAdGotSale",
       "url": "https://whichadgotsale.com/"
     },
-    "dateModified": "2026-12-29",
+    "dateModified": "2026-12-30",
     "inLanguage": "en",
     "mainEntityOfPage": "https://whichadgotsale.com/shopify-ga4-tracking"
   }
@@ -58,7 +58,7 @@
         <p class="eyebrow">Shopify setup and verification</p>
         <h1>Shopify GA4 Ecommerce Tracking Setup</h1>
         <p class="subhead">Connect GA4 through Google &amp; YouTube, then inspect one purchase with its order ID, currency, value, and items. A page view alone does not prove that ecommerce tracking works.</p>
-        <p class="guide-updated">By <a href="../" rel="author">WhichAdGotSale</a> · Page updated <time datetime="2026-12-29">December 29, 2026</time> · Setup references checked September 30, 2026</p>
+        <p class="guide-updated">By <a href="../" rel="author">WhichAdGotSale</a> · Page updated <time datetime="2026-12-30">December 30, 2026</time> · Official references checked December 30, 2026</p>
         <div class="hero-actions">
           <a class="button primary" href="#troubleshooter">Find my next check</a>
           <a class="button" href="#install">Read the setup</a>
@@ -143,6 +143,10 @@
       <div class="stack">
         <article class="section" id="quick-answers">
           <h2>Shopify GA4 troubleshooting: quick answers</h2>
+          <h3 id="setup-answer">How do I set up GA4 ecommerce tracking on Shopify?</h3>
+          <p>Create or choose the intended GA4 property and web stream, then connect it through Shopify's Google &amp; YouTube channel. Confirm the saved destination before testing a visit, checkout, and purchase. Do not add a second installation to compensate for an unverified event. <a href="#install">Follow the setup steps</a>.</p>
+          <h3 id="checkout-answer">How do I check Shopify checkout tracking in GA4?</h3>
+          <p>Inspect <code>begin_checkout</code> when checkout starts, then verify <code>purchase</code> against a known, authorized order. Starting checkout is not proof of a sale. Check the integration's supported test mode and analytics consent first. <a href="#checkout">Use the checkout checklist</a>.</p>
           <h3 id="missing-visits">Why are Shopify visits missing from GA4?</h3>
           <p>First confirm that Shopify's saved Google &amp; YouTube destination matches the GA4 property and web stream you are viewing. Check storefront access and analytics consent, then make one controlled visit. Use Realtime, or DebugView with debug mode enabled. <a href="#install">Review the connection</a> and <a href="#source-debugview">DebugView requirements</a>.</p>
           <h3 id="missing-purchases">Why does GA4 show Shopify visits but no purchases?</h3>
@@ -182,6 +186,17 @@
           </div>
         </article>
 
+        <article class="section" id="checkout">
+          <h2>Check Shopify checkout tracking in GA4</h2>
+          <p><code>begin_checkout</code> records the start of checkout, not a completed order. A separate <code>purchase</code> event and matching order details are needed to verify purchase collection. <a href="#source-ecommerce">[3]</a></p>
+          <ol class="step-list">
+            <li><strong>Confirm the test conditions.</strong> Use the intended GA4 destination, analytics consent, and a checkout test mode supported by your integration. Enable debugging for your device when inspecting DebugView.</li>
+            <li><strong>Inspect checkout first.</strong> Start checkout and check <code>begin_checkout</code>, including its <code>items</code>, quantities, <code>currency</code>, and <code>value</code>. A missing event needs investigation; it does not justify adding a second tag.</li>
+            <li><strong>Verify the completed order separately.</strong> For a known, authorized order, compare <code>purchase</code> with its non-empty <code>transaction_id</code>, <code>currency</code>, <code>items</code>, and item value. Follow the <a href="#verify-purchase">order-level checks below</a>; do not place a paid order without the store owner's approval.</li>
+            <li><strong>Check attribution only after collection.</strong> If the purchase arrives but shows Direct or an unexpected campaign, <a href="#campaign-reports">compare campaign labels and report scope</a>. Do not add UTMs to internal checkout links to force a source; keep campaign labels on incoming campaign links. <a href="#source-scope">[6]</a></li>
+          </ol>
+        </article>
+
         <article class="section" id="verify-purchase">
           <h2>3. Verify one purchase and its parameters</h2>
           <ol class="step-list">
@@ -214,7 +229,7 @@
           <ol class="step-list">
             <li><strong>Inventory the senders.</strong> Review the channel integration, theme tags, GTM tags, custom pixels, and tracking apps. Multiple destinations are not automatically a duplicate: look for two independent senders delivering the same order to the same GA4 destination.</li>
             <li><strong>Check order IDs.</strong> Each order needs a unique, non-empty ID that remains stable when the same order is sent again. Do not use a constant ID or customer-identifying information.</li>
-            <li><strong>Check delivery as well as reported purchases.</strong> Google deduplicates same-ID <code>purchase</code> events collected through web streams, not app streams. That does not prove you have only one sender. Empty or reused IDs can also undercount purchases. <a href="#source-deduplication">[4]</a></li>
+            <li><strong>Check delivery as well as reported purchases.</strong> Google documents deduplication of <code>purchase</code> events with the same transaction ID; for app streams, send transaction IDs through the Firebase SDK. Deduplication does not prove you have only one sender. Empty or reused IDs can also undercount purchases. <a href="#source-deduplication">[4]</a></li>
             <li><strong>Change one path at a time.</strong> Save the existing configuration before disabling a confirmed redundant sender, then repeat the order-level check. Do not remove every tag or disable a different destination simply because it appears in your inventory.</li>
           </ol>
         </article>
@@ -247,7 +262,7 @@
 
         <article class="section" id="sources">
           <h2>Official references</h2>
-          <p>The setup route and event rules in sections 1–5 were checked against these references on September 30, 2026; the guided checklist does not re-audit that guidance. This guide has not been independently validated on your Shopify store.</p>
+          <p>The setup, checkout, purchase, and campaign-report guidance were checked on December 30, 2026 against the references below. This is a documentation review, not a live-store audit. This guide has not been independently validated on your Shopify store.</p>
           <ol class="note-list">
             <li id="source-shopify"><a href="https://help.shopify.com/en/manual/reports-and-analytics/google-analytics/google-analytics-setup">Shopify: Setting up Google Analytics 4</a></li>
             <li id="source-debugview"><a href="https://support.google.com/analytics/answer/7201382?hl=en">Google: Monitor events in DebugView</a></li>
@@ -266,6 +281,7 @@
           <a href="#quick-answers">Read the quick answers</a>
           <a href="#install">Install the connection</a>
           <a href="#events">Check ecommerce events</a>
+          <a href="#checkout">Check Shopify checkout</a>
           <a href="#verify-purchase">Verify a purchase</a>
           <a href="#duplicates">Find duplicate senders</a>
           <a href="#qa-traffic">Separate QA traffic</a>

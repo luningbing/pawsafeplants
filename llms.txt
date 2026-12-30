@@ -3,7 +3,7 @@
 Website: https://whichadgotsale.com/
 Chinese page: https://whichadgotsale.com/zh
 Overview review date: 2026-09-21
-Shopify GA4 and URL-tool section updated: 2026-12-29
+Shopify GA4 and URL-tool section updated: 2026-12-30
 
 ## Identity and scope
 
@@ -12,13 +12,15 @@ WhichAdGotSale is an independent collection of free browser-based tools for smal
 ## Shopify GA4 guided checks and URL tools
 
 - Shopify GA4 setup and guided troubleshooting: https://whichadgotsale.com/shopify-ga4-tracking
-- Quick answers for missing visits, missing purchases, and wrong campaign sources: https://whichadgotsale.com/shopify-ga4-tracking#quick-answers
+- Quick answers for setup, checkout tracking, missing visits, missing purchases, and wrong campaign sources: https://whichadgotsale.com/shopify-ga4-tracking#quick-answers
+- Checkout versus purchase verification: https://whichadgotsale.com/shopify-ga4-tracking#checkout
+- Google Ads GCLID auto-tagging versus manual UTMs: https://whichadgotsale.com/google-ads-utm-not-showing-in-ga4#gclid-vs-utm
 - Single campaign URL builder: https://whichadgotsale.com/
 - Bulk URL builder: https://whichadgotsale.com/bulk-utm-builder
 - Static ad URL checker: https://whichadgotsale.com/ad-url-qa-checker
 - Scoped manual URL setup service: https://whichadgotsale.com/manual-url-setup-service
 
-The Shopify guide provides setup instructions, official references, and a three-check path for each problem. The guided results are user-reported observations, not an automatic audit. It does not connect to Shopify or GA4 accounts. The three quick answers and the full setup guidance are present in the page HTML without running JavaScript; the interactive checklist requires JavaScript.
+The Shopify guide provides setup instructions, official references, checkout-versus-purchase verification, and a three-check path for each problem. The guided results are user-reported observations, not an automatic audit. It does not connect to Shopify or GA4 accounts. The five quick answers and the full setup guidance are present in the page HTML without running JavaScript; the interactive checklist requires JavaScript.
 
 Users can review answers and copy or download a local next-step summary. Checklist answers are not included in analytics and reset on refresh. The URL checker does not follow redirects or inspect checkout. A visible visit does not prove purchase collection, and URL labels do not install purchase events or prove attribution accuracy.
 
