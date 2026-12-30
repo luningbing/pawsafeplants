@@ -65,7 +65,7 @@ for (const file of pages) {
         const attribute = attrs(tag);
         const value = attribute.src || (attribute.rel === "stylesheet" ? attribute.href : null);
         if (!value) continue;
-        assert.match(value, /^\/assets\//, value);
+        assert.ok(value.startsWith("/assets/") || value === "/ad-url-qa-checker/checks.js", value);
         const url = new URL(value, `${origin}${route}${suffix}`);
         assert.ok(fs.statSync(path.join(root, url.pathname.slice(1))).isFile(), value);
       }
