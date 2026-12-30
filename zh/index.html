@@ -247,10 +247,11 @@
         <p>复制这个链接到广告平台的最终落地页 URL 或 URL 参数位置。投放前先自己点一次。</p>
         <div class="output-box" id="zhFinalUrl"></div>
         <div class="hero-actions">
-          <button class="button primary" id="copyZhUrl" type="button">复制链接</button>
-          <button class="button" id="copyZhChecklist" type="button">复制 GA4 检查清单</button>
+          <button class="button primary" id="copyZhUrl" type="button" disabled>复制链接</button>
+          <button class="button" id="copyZhChecklist" type="button" disabled>复制 GA4 检查清单</button>
         </div>
         <p class="status-line" id="zhStatus" aria-live="polite"></p>
+        <noscript><p>生成和复制链接需要启用 JavaScript。</p></noscript>
         <p class="zh-note">默认使用静态 UTM，适合新手。Meta、TikTok、Google Ads 的动态宏参可以后续加，但要先在广告账户里确认格式。</p>
       </aside>
     </section>
@@ -316,6 +317,7 @@
     </footer>
   </main>
 
+  <script src="/assets/tool-actions.js"></script>
   <script>
     const zhPresets = {
       meta: ["meta", "paid_social"],
@@ -333,6 +335,7 @@
     const zhFinalUrl = document.getElementById("zhFinalUrl");
     const zhStatus = document.getElementById("zhStatus");
     const zhForm = document.getElementById("zhBuilderForm");
+    let zhCurrentUrl = "";
 
     function zhValue(id) {
       const field = document.getElementById(id);
@@ -356,6 +359,8 @@
     }
 
     function buildZhUrl() {
+      zhCurrentUrl = "";
+      zhStatus.textContent = window.ToolActions ? "" : "复制工具加载失败，请刷新页面后重试；也可以手动选中生成结果复制。";
       const channel = zhValue("zhChannel") || "meta";
       const preset = zhPresets[channel] || zhPresets.custom;
       let url;
@@ -363,6 +368,8 @@
         url = new URL(normalizeUrl(zhValue("zhBaseUrl")));
       } catch (error) {
         zhFinalUrl.textContent = "请输入有效 URL，例如 https://example.com/products/sample-product";
+        zhStatus.textContent = "请输入有效 URL 后再复制。";
+        zhCopyActions.forEach(action => action.refresh());
         return "";
       }
 
@@ -379,16 +386,18 @@
       if (market) params.set("_market", market.toUpperCase());
 
       url.search = params.toString();
-      const finalUrl = url.toString();
-      zhFinalUrl.textContent = finalUrl;
-      return finalUrl;
+      zhCurrentUrl = url.toString();
+      zhFinalUrl.textContent = zhCurrentUrl;
+      zhCopyActions.forEach(action => action.refresh());
+      return zhCurrentUrl;
     }
 
     function buildZhChecklist() {
+      if (!zhCurrentUrl) return "";
       return [
         "GA4 广告归因基础检查清单",
         "",
-        `最终广告落地页 URL: ${buildZhUrl()}`,
+        `最终广告落地页 URL: ${zhCurrentUrl}`,
         `建站平台: ${zhValue("zhPlatform") || "I do not know"}`,
         `投放渠道: ${zhValue("zhChannel") || "I do not know"}`,
         "",
@@ -403,26 +412,25 @@
       ].join("\n");
     }
 
-    async function copyZhText(text, message) {
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(text);
-        } else {
-          const textarea = document.createElement("textarea");
-          textarea.value = text;
-          textarea.setAttribute("readonly", "");
-          textarea.style.position = "fixed";
-          textarea.style.opacity = "0";
-          document.body.appendChild(textarea);
-          textarea.select();
-          document.execCommand("copy");
-          document.body.removeChild(textarea);
-        }
-        zhStatus.textContent = message;
-      } catch (error) {
-        zhStatus.textContent = "复制失败，可以手动选中复制。";
-      }
+    function zhInputVersion() {
+      return JSON.stringify([
+        "zhBaseUrl", "zhPlatform", "zhChannel", "zhCampaign", "zhContent", "zhTerm", "zhMarket"
+      ].map(zhValue));
     }
+
+    const zhCopyActions = window.ToolActions ? [
+      ["copyZhUrl", () => zhCurrentUrl, "广告链接已复制。"],
+      ["copyZhChecklist", buildZhChecklist, "GA4 检查清单已复制。"]
+    ].map(([id, text, success]) => window.ToolActions.bind({
+      button: document.getElementById(id),
+      status: zhStatus,
+      action: id,
+      operation: () => window.ToolActions.copy(text()),
+      available: () => Boolean(zhCurrentUrl),
+      version: zhInputVersion,
+      success,
+      failure: "复制失败，可以手动选中复制。"
+    })) : [];
 
     document.getElementById("loadZhSample").addEventListener("click", () => {
       document.getElementById("zhBaseUrl").value = "https://example.com/products/travel-bag";
@@ -434,16 +442,7 @@
       document.getElementById("zhMarket").value = "US";
       buildZhUrl();
       document.getElementById("tool").scrollIntoView({ behavior: "smooth", block: "start" });
-      zhStatus.textContent = "示例已加载。";
-    });
-
-    document.getElementById("copyZhUrl").addEventListener("click", () => {
-      const finalUrl = buildZhUrl();
-      if (finalUrl) copyZhText(finalUrl, "广告链接已复制。");
-    });
-
-    document.getElementById("copyZhChecklist").addEventListener("click", () => {
-      copyZhText(buildZhChecklist(), "GA4 检查清单已复制。");
+      if (window.ToolActions) zhStatus.textContent = "示例已加载。";
     });
 
     zhForm.addEventListener("input", buildZhUrl);

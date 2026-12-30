@@ -86,6 +86,8 @@ document.addEventListener("builder:action-success", event => {
 
 // A static allowlist: never forward tool text, URLs, brief fields, or answers.
 const toolActionEvents = new Map([
+  ["copyZhUrl", ["zh_campaign_url_copied", "zh_builder", "copy_succeeded"]],
+  ["copyZhChecklist", ["zh_ga4_checklist_copied", "zh_builder", "copy_succeeded"]],
   ["generateBulkUrls", ["bulk_urls_generated", "bulk_builder", "generated"]],
   ["copyBulkCsv", ["bulk_csv_copied", "bulk_builder", "copy_succeeded"]],
   ["downloadBulkCsv", ["bulk_csv_downloaded", "bulk_builder", "download_requested"]],
@@ -150,16 +152,6 @@ document.addEventListener("click", event => {
     sendTrackingEvent("zh_sample_builder_loaded", {
       event_location: getSectionLabel(target)
     });
-    return;
-  }
-
-  if (target.id === "copyZhUrl") {
-    sendTrackingEvent("zh_campaign_url_copied", { event_location: "zh_builder" });
-    return;
-  }
-
-  if (target.id === "copyZhChecklist") {
-    sendTrackingEvent("zh_ga4_checklist_copied", { event_location: "zh_builder" });
     return;
   }
 
