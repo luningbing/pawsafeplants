@@ -3,7 +3,7 @@
 Website: https://whichadgotsale.com/
 Chinese page: https://whichadgotsale.com/zh
 Overview review date: 2026-09-21
-Shopify GA4 and URL-tool section updated: 2026-12-30
+Shopify GA4 and URL-tool section updated: 2026-12-31
 
 ## Identity and scope
 

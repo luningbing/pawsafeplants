@@ -32,3 +32,10 @@ test("privacy page canonical, social URL, sitemap and actual no-slash route agre
   assert.ok(read("sitemap.xml").includes(`<loc>${expected}</loc>`));
   assert.ok(!read("sitemap.xml").includes(`<loc>${expected}/</loc>`));
 });
+
+test("homepage sitemap date reflects the current primary-navigation edit", () => {
+  const sitemap = read("sitemap.xml");
+  const entry = sitemap.match(/<url>\s*<loc>https:\/\/whichadgotsale\.com\/<\/loc>\s*<lastmod>([^<]+)<\/lastmod>\s*<\/url>/);
+  assert.ok(entry);
+  assert.equal(entry[1], "2026-12-31");
+});
