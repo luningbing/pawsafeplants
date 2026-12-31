@@ -36,6 +36,9 @@ test('Chinese Shopify initially fails safely and uses root-relative ordered depe
 
 test('Chinese Shopify metadata describes local observations without introducing another URL', () => {
   assert.match(html,/<title>Shopify GA4 中文排查/);
+  assert.ok(html.includes('<link rel="alternate" hreflang="en" href="https://whichadgotsale.com/shopify-ga4-tracking">'));
+  assert.ok(html.includes('<link rel="alternate" hreflang="x-default" href="https://whichadgotsale.com/shopify-ga4-tracking">'));
+  assert.ok(read('shopify-ga4-tracking/index.html').includes('<link rel="alternate" hreflang="zh-CN" href="https://whichadgotsale.com/zh/shopify-ad-attribution-ga4">'));
   const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.equal(data.inLanguage, 'zh-CN');
   assert.equal(data.url, 'https://whichadgotsale.com/zh/shopify-ad-attribution-ga4');

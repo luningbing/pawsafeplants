@@ -49,6 +49,9 @@ test("specific recovery routes preserve language and user intent", () => {
   assert.equal(routes.get("/google-ads-gclid-vs-utm-ga4"), "/google-ads-utm-not-showing-in-ga4#gclid-vs-utm");
   assert.equal(routes.get("/shopify-checkout-source-direct"), "/shopify-ga4-tracking#checkout");
   assert.equal(routes.get("/ga4-utm-tracking-audit"), "/campaign-url-qa-checklist");
+  assert.equal(routes.get("/shopify-ad-attribution-ga4"), "/shopify-ga4-tracking");
+  assert.equal(routes.get("/shopify-order-utm-campaign-missing"), "/shopify-ga4-tracking");
+  assert.equal(routes.get("/meta-url-parameters-not-working"), "/meta-ads-url-parameters-ga4");
   for (const source of ["/bulk-final-url-generator", "/csv-to-utm-links", "/import-url-list-to-utm", "/shopify-bulk-utm-builder", "/google-ads-bulk-final-url-builder", "/meta-ads-bulk-utm-generator"]) {
     assert.equal(routes.get(source), "/bulk-utm-builder#bulk-tool", source);
   }

@@ -9,7 +9,7 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 test("every sitemap URL is an extensionless canonical that Vercel serves without a trailing-slash redirect", () => {
   const sitemap = read("sitemap.xml");
   const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)];
-  assert.equal(entries.length, 62);
+  assert.equal(entries.length, 60);
 
   for (const [, entry] of entries) {
     const loc = entry.match(/<loc>([^<]+)<\/loc>/)?.[1];
