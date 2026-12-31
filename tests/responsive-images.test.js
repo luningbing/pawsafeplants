@@ -56,3 +56,10 @@ test("the original PNG remains available for social cards and structured data", 
   const article = JSON.parse(guide.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.equal(article.image, "https://whichadgotsale.com/assets/workflow.png");
 });
+
+test("workflow width and height attributes cannot override the responsive CSS aspect ratio", () => {
+  const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const guides = fs.readFileSync(path.join(root, "assets", "guide-pages.css"), "utf8");
+  assert.match(home, /\.workflow-visual\s*\{[^}]*width:\s*100%;\s*height:\s*auto;/);
+  assert.match(guides, /\.workflow-visual\s*\{[^}]*width:\s*100%;\s*height:\s*auto;/);
+});
