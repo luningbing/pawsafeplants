@@ -48,7 +48,7 @@ test("AI navigation summary describes the current guide and keeps its review sco
   const text = read("llms.txt");
   assert.ok(text.includes(`Shopify GA4 setup and guided troubleshooting: ${canonical}`));
   assert.ok(text.includes("Overview review date: 2026-09-21"));
-  assert.ok(text.includes("Shopify GA4 and URL-tool section updated: 2026-12-30"));
+  assert.ok(text.includes("Shopify GA4 and URL-tool section updated: 2026-12-31"));
   assert.ok(text.includes(`${canonical}#checkout`));
   assert.ok(text.includes("google-ads-utm-not-showing-in-ga4#gclid-vs-utm"));
   assert.match(text, /five quick answers/);
@@ -86,7 +86,7 @@ test("the guide has crawlable entrances from the homepage and Shopify URL guide"
 test("modified guide URLs have unique canonical sitemap entries with the actual edit date", () => {
   const sitemap = read("sitemap.xml");
   for (const [route, date] of [
-    ["shopify-ga4-tracking", "2026-12-30"],
+    ["shopify-ga4-tracking", "2026-12-31"],
     ["google-ads-utm-not-showing-in-ga4", "2026-12-30"],
     ["shopify-utm-builder", "2026-12-29"]
   ]) {
