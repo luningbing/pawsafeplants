@@ -18,7 +18,7 @@ const officialReferences = new Set([
 ]);
 const englishVersions = {
   "/zh": "/",
-  "/zh/shopify-ad-attribution-ga4": "/shopify-ad-attribution-ga4",
+  "/zh/shopify-ad-attribution-ga4": "/shopify-ga4-tracking",
   "/zh/meta-ads-utm-ga4": "/meta-ads-url-parameters-ga4",
   "/zh/tiktok-ad-url-ga4": "/tiktok-ad-url-tracking-ga4"
 };
