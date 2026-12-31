@@ -10,6 +10,12 @@ const pages = ["zh/index.html", ...fs.readdirSync(path.join(root, "zh"), { withF
   .filter(entry => entry.isDirectory())
   .map(entry => `zh/${entry.name}/index.html`)];
 const englishFallbacks = new Set(["/manual-url-setup-service", "/tiktok-shop-profit-planner"]);
+const officialReferences = new Set([
+  'https://help.shopify.com/en/manual/reports-and-analytics/google-analytics/google-analytics-setup',
+  'https://support.google.com/analytics/answer/7201382?hl=en',
+  'https://developers.google.com/analytics/devguides/collection/ga4/ecommerce',
+  'https://support.google.com/analytics/answer/11080067?hl=en'
+]);
 const englishVersions = {
   "/zh": "/",
   "/zh/shopify-ad-attribution-ga4": "/shopify-ad-attribution-ga4",
@@ -35,6 +41,13 @@ for (const file of pages) {
   for (const suffix of ["", "/"]) {
     test(`${route}${suffix}: every navigation target exists and keeps its language`, () => {
       for (const link of links) {
+        if (link.href.startsWith('https://')) {
+          assert.equal(route, '/zh/shopify-ad-attribution-ga4');
+          assert.ok(officialReferences.has(link.href), link.href);
+          assert.equal(link.hreflang, 'en');
+          assert.match(link.text, /英文原文/);
+          continue;
+        }
         assert.match(link.href, /^(?:\/(?!\/)|#)/, `${link.text}: use a stable root-relative link`);
         const url = new URL(link.href, `${origin}${route}${suffix}`);
         const destination = cleanPath(url.pathname);
@@ -65,7 +78,8 @@ for (const file of pages) {
         const attribute = attrs(tag);
         const value = attribute.src || (attribute.rel === "stylesheet" ? attribute.href : null);
         if (!value) continue;
-        assert.ok(value.startsWith("/assets/") || value === "/ad-url-qa-checker/checks.js", value);
+        assert.ok(value.startsWith("/assets/") || value === "/ad-url-qa-checker/checks.js" ||
+          (route === '/zh/shopify-ad-attribution-ga4' && value === '/shopify-ga4-tracking/checks.js'), value);
         const url = new URL(value, `${origin}${route}${suffix}`);
         assert.ok(fs.statSync(path.join(root, url.pathname.slice(1))).isFile(), value);
       }
