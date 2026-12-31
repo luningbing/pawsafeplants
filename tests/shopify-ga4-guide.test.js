@@ -100,6 +100,14 @@ test("deduplication guidance does not retain the outdated app-stream exclusion",
   assert.match(duplicates, /Empty or reused IDs can also undercount/);
 });
 
+test("the primary homepage navigation and the guide link directly to both language versions", () => {
+  const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const navigation = home.match(/<nav class="top-actions" aria-label="Primary">([\s\S]*?)<\/nav>/)?.[1];
+  assert.ok(navigation);
+  assert.match(navigation, /<a class="text-link" href="shopify-ga4-tracking">Shopify GA4 guide<\/a>/);
+  assert.ok(html.includes('href="../zh/shopify-ad-attribution-ga4" hreflang="zh-CN" lang="zh-CN"'));
+});
+
 test("checkout search intent has a crawlable answer and an order-level verification path", () => {
   const quick = html.match(/<article\b[^>]*id="quick-answers"[^>]*>([\s\S]*?)<\/article>/)[1];
   assert.ok(quick.includes("How do I set up GA4 ecommerce tracking on Shopify?"));
