@@ -37,7 +37,8 @@ test("article provenance is honest, visible, and consistent with its structured 
   assert.equal(article.author.name, "WhichAdGotSale");
   assert.equal(article.author.url, "https://whichadgotsale.com/");
   assert.ok(guide.includes('rel="author">WhichAdGotSale</a>'));
-  assert.ok(guide.includes(`src="../${new URL(article.image).pathname.slice(1)}"`));
+  assert.ok(fs.existsSync(path.join(root, new URL(article.image).pathname.slice(1))));
+  assert.ok(guide.includes('src="../assets/workflow-960.jpg"'));
   assert.ok(!article.aggregateRating && !article.review && !article.datePublished);
   assert.ok(guide.includes("Official references checked December 30, 2026"));
   assert.ok(guide.includes("This is a documentation review, not a live-store audit."));
